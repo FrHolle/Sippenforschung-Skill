@@ -2,6 +2,28 @@
 
 ## 0.2.0 – 2. 12. 2026
 
+### Grundlegend geändert
+- **Website in reinem Python – kein Node.js, kein Astro, kein `npm install` mehr.** Neues `tools/website.py` baut alle
+  Seiten (gleiche Seiten und gleicher Text wie bisher – automatisch für alle 81 Seiten der Beispielfamilie verglichen) direkt
+  in den Ordner `website/`; `--vorschau` startet zusätzlich einen lokalen Server auf Port 4321. Alle Links sind relativ,
+  deshalb funktioniert derselbe Ordner per Doppelklick, in der Vorschau und auf dem USB-Stick – eine eigene
+  Offline-Fassung entfällt. Die **Suche geht jetzt auch ohne Server** (eigener Index `suchindex.js` statt Pagefind).
+  Gestaltung und Skripte liegen als normale Dateien in `web/` (`stil.css`, `skripte/`, Leaflet 1.9.4 in `leaflet/`) und
+  werden bei Projektaktualisierungen wie bisher zusammengeführt. Markdown (Geschichte, Wissenswertes, Protokoll) setzt ein
+  kleiner eingebauter Umsetzer um; HTML im Text wird nicht ausgeführt. Bauen dauert für das Beispiel 0,2 s;
+  Bilder werden in `arbeit/website_bilder/` zwischengespeichert.
+- `tools/export_web.py` heißt jetzt `tools/website_daten.py` (Datenaufbereitung, von `website.py` benutzt; allein
+  aufgerufen schreibt es `arbeit/website_daten.json` mit den Seitenadressen).
+- **Stammbaumdaten als JSON:** `daten/personen.py` (Python-Code, von den Werkzeugen per `exec` ausgeführt) ist ersetzt
+  durch `daten/personen.json` mit den Teilen `personen`, `linien`, `neben`, `fragen`, `hypothesen`, `gleich`
+  (`reference/daten.md`). Neues `tools/stamm.py` lädt und speichert die Datei für alle Werkzeuge und nennt bei kaputtem
+  JSON Zeile, Spalte und die häufigsten Ursachen. `eintragen.py` braucht keine Syntaxbaum-Akrobatik mehr und kann neu
+  Personen anlegen und ändern (`eintragen.py person <nummer> <eingabe.json> [--zusammenfuehren]`); `ged_import.py
+  --personen` gibt das Gerüst als JSON aus.
+- Neue Projekte bekommen `.claude/launch.json` mit dem Python, das das Projekt angelegt hat (unter Windows ist `python3`
+  oft nur ein Platzhalter).
+- Voraussetzungen jetzt nur noch Python ≥ 3.9 mit Pillow und git; Installer, `umgebung.py` und Doku entsprechend.
+
 ### Neu
 - **Einrichtungsprogramm** `installieren/`: `windows.cmd` (Doppelklick) bzw. `windows.ps1` (winget: Python für das eigene
   Konto, Node.js LTS, Git; Pillow per pip; erkennt Store-Platzhalter von Python und zu alte Node-Versionen) und

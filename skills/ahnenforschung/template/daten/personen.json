@@ -1,0 +1,9 @@
+{
+ "_hinweis": "Vorfahren nach Kekule-Nummern (1 = Ausgangsperson, Vater von n = 2n, Mutter = 2n+1). Format und Beispiele: reference/daten.md im Skill. Prüfen: python3 -I tools/stamm.py",
+ "personen": {},
+ "linien": {},
+ "neben": [],
+ "fragen": [],
+ "hypothesen": [],
+ "gleich": {}
+}

@@ -7,11 +7,11 @@ Aufruf (aus dem Projektordner):
                                                                     -> Vorfahren dieser Person mit Kekule-Nummern
                                                                        (1 = sie, 2 = Vater, 3 = Mutter …), alle
                                                                        Ereignisse, Notizen und die SUCHLISTE
-  … "Vorname Nachname" --personen   -> dasselbe als Gerüst für daten/personen.py (Status "fam", zum Prüfen und
+  … "Vorname Nachname" --personen   -> dasselbe als Gerüst für daten/personen.json (Status "fam", zum Prüfen und
                                        Ergänzen); bei jeder Person auch ged="@I…@" und uid (_UID) – Verknüpfung mit
                                        diesem Baum für einen späteren Abgleich (ged_export.py --differenz)
   … "Vorname Nachname" --ged-id [--schreiben]
-                                    -> ergänzt die Verknüpfung in einem bestehenden daten/personen.py: geht den Baum
+                                    -> ergänzt die Verknüpfung in einem bestehenden daten/personen.json: geht den Baum
                                        ab der Ausgangsperson durch, gleiche Kekule-Nummer = gleiche Person, prüft
                                        Name und Geburtsjahr; listet Treffer und Abweichungen. Mit --schreiben werden
                                        die Treffer eingetragen (eintragen.py ged).
@@ -205,14 +205,12 @@ def same_name(project_name, tree_name, married=()):
 
 
 def ged_id(recs, tree, write):
-    """Verknüpft ein bestehendes daten/personen.py mit dem Baum: gleiche Kekule-Nummer = gleiche Person, Name und Geburtsjahr prüfen."""
+    """Verknüpft ein bestehendes daten/personen.json mit dem Baum: gleiche Kekule-Nummer = gleiche Person, Name und Geburtsjahr prüfen."""
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ns = {}
-    try:
-        exec(open(os.path.join(root, "daten", "personen.py"), encoding="utf-8-sig").read(), ns)
-    except Exception as e:  # noqa: BLE001
-        sys.exit(f"daten/personen.py lässt sich nicht laden ({e}) – zuerst reparieren.")
-    P, GLEICH = ns.get("P", {}), ns.get("GLEICH", {})
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import stamm
+    ns = stamm.lade_oder_ende(os.path.join(root, "daten"))
+    P, GLEICH = ns["P"], ns["GLEICH"]
     ok, bad, have, conflict = [], [], [], []
     for k in sorted(P):
         if k in GLEICH or k not in tree:
@@ -278,9 +276,7 @@ def main():
     tree = ancestors(recs, start)
     if "--ged-id" in sys.argv:
         return ged_id(recs, tree, "--schreiben" in sys.argv)
-    queue = []
-    if as_py:
-        print("P = {")
+    queue, geruest = [], {}
     for k in sorted(tree):
         ind = tree[k]
         ev = events(ind, recs)
@@ -289,7 +285,7 @@ def main():
             p = p.split(",")[0].strip()   # nur der Ort – Kreis und Land ergänzt orte.json; das Komma trennt den Partner ab
             if tag == "MARR":
                 facts.append(" ".join(x for x in ("⚭", d, p) if x) + (f", {extra}" if extra and p else f" {extra}" if extra else ""))
-            elif d or p:   # Todesursache nur in die Liste, nicht ins Datengerüst (Gesundheitsangabe)
+            elif d or p:   # Todesursache nur in die Liste, nicht ins Datengeruest (Gesundheitsangabe)
                 facts.append(" ".join(x for x in (EVENTS[tag], d, p) if x) + (f" ({extra})" if extra and not as_py else ""))
         facts += [first(n, "OCCU") or n.get("val", "") for n in sub(ind, "OCCU")]
         rel = first(ind, "RELI")
@@ -301,11 +297,10 @@ def main():
         dd = next((year(d) for t, d, p, x in ev if t in ("DEAT", "BURI")), None)
         y = f"{b}–{dd}" if b and dd else (f"* {b}" if b else (f"† {dd}" if dd else ""))
         if as_py:
-            note = " ".join(notes)   # !r = gültiges Python auch bei Anführungszeichen und „\“ (personen.py läuft über exec)
-            ids = f", ged={ind['_id']!r}" + (f", uid={first(ind, '_UID').strip()!r}" if first(ind, "_UID").strip() else "")
-            kon = _konfession(rel)
-            print(f' {k}: dict(n={name(ind)!r}, y={y!r}, st="fam", f={facts!r}, r=[]' + ids
-                  + (f", kon={kon!r}" if kon else "") + (f', note={note[:300]!r}' if note else "") + "),")
+            note, kon, uid = " ".join(notes), _konfession(rel), first(ind, "_UID").strip()
+            geruest[str(k)] = {"n": name(ind), "y": y, "st": "fam", "f": facts, "r": [], "ged": ind["_id"],
+                              **({"uid": uid} if uid else {}), **({"kon": kon} if kon else {}),
+                              **({"note": note[:300]} if note else {})}
         else:
             print(f"\n{k} | {name(ind)} | {y}" + (f" | {rel}" if rel else ""))
             for f in facts:
@@ -319,8 +314,9 @@ def main():
                 t, d, p = max(hit, key=lambda e: year(e[1]) or 0)
                 queue.append((k, name(ind), {"DEAT": "Tod", "BURI": "Tod", "MARR": "Heirat"}.get(t, "Geburt"), d, p))
                 break
-    if as_py:
-        print("}")
+    if as_py:   # Gerüst für daten/personen.json (Teil „personen“) – zum Prüfen, nicht ungesehen übernehmen
+        import json
+        print(json.dumps({"personen": geruest}, ensure_ascii=False, indent=1))
         return
     print("\nSUCHLISTE (jüngstes bekanntes Ereignis mit Ort; Sperrfristen Standesamt nach PStG: Geburt 110, Ehe 80, Tod 30 Jahre):")
     now = datetime.date.today().year

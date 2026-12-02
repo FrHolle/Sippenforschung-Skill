@@ -6,18 +6,17 @@
 #
 # Optionen:  --ja             alle Fragen mit Ja beantworten
 #            --nur-pruefen    nichts installieren, nur zeigen, was fehlt
-#            --ohne-programme nur den Skill kopieren (Python, Node … nicht anfassen)
+#            --ohne-programme nur den Skill kopieren (Python, Pillow, git nicht anfassen)
 #
 # Was passiert (jeweils nach Rückfrage):
 #   1. Python 3, Pillow (Bilder) und git über die Paketverwaltung (apt, dnf, pacman, zypper oder Homebrew)
-#   2. Node.js 22 – aus der Paketverwaltung, wenn sie neu genug ist, sonst über nvm (nur im eigenen Benutzerkonto)
-#   3. Skill nach ~/.claude/skills/ahnenforschung kopieren (eine vorhandene Fassung wird vorher umbenannt)
-#   4. Prüfung mit tools/umgebung.py
+#      – mehr braucht der Skill nicht, auch die Familien-Website baut er mit Python allein
+#   2. Skill nach ~/.claude/skills/ahnenforschung kopieren (eine vorhandene Fassung wird vorher umbenannt)
+#   3. Prüfung mit tools/umgebung.py
 set -euo pipefail
 
 REPO="FrHolle/Sippenforschung-Skill"
 ZWEIG="main"
-NVM_VERSION="v0.40.3"
 ZIEL="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}/ahnenforschung"
 
 JA=0; NUR_PRUEFEN=0; OHNE_PROGRAMME=0
@@ -41,10 +40,6 @@ frage() {   # frage "Text" -> 0 = ja
 }
 hat() { command -v "$1" >/dev/null 2>&1; }
 
-node_ok() {
-  hat node && hat npm && node -e 'const [a,b]=process.versions.node.split(".").map(Number);process.exit(a>22||(a===22&&b>=12)?0:1)' 2>/dev/null
-}
-
 # ------------------------------------------------------------ Quelle des Skills
 QUELLE=""
 SKRIPT_ORDNER="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"
@@ -63,17 +58,17 @@ if [ "$NUR_PRUEFEN" = 0 ] && [ "$OHNE_PROGRAMME" = 0 ]; then
       warn "Homebrew fehlt. Bitte zuerst von https://brew.sh installieren und dieses Skript erneut starten."
       exit 1
     fi
-    INSTALL="brew install"; PAKETE="python pillow node git"
+    INSTALL="brew install"; PAKETE="python pillow git"
   elif hat apt-get; then
     INSTALL="sudo apt-get install -y"; PAKETE="python3 python3-pil git"
   elif hat dnf; then
-    INSTALL="sudo dnf install -y"; PAKETE="python3 python3-pillow git nodejs npm"
+    INSTALL="sudo dnf install -y"; PAKETE="python3 python3-pillow git"
   elif hat pacman; then
-    INSTALL="sudo pacman -S --needed --noconfirm"; PAKETE="python python-pillow git nodejs npm"
+    INSTALL="sudo pacman -S --needed --noconfirm"; PAKETE="python python-pillow git"
   elif hat zypper; then
     INSTALL="sudo zypper install -y"; PAKETE="python3 python3-Pillow git"
   else
-    warn "Keine bekannte Paketverwaltung gefunden. Bitte Python 3, Pillow, git und Node.js 22 selbst installieren."
+    warn "Keine bekannte Paketverwaltung gefunden. Bitte Python 3, Pillow und git selbst installieren."
   fi
   if [ -n "$INSTALL" ]; then
     blau "1. Python, Pillow und git"
@@ -84,26 +79,11 @@ if [ "$NUR_PRUEFEN" = 0 ] && [ "$OHNE_PROGRAMME" = 0 ]; then
     fi
   fi
 
-  blau "2. Node.js (für die Familien-Website)"
-  if node_ok; then
-    echo "Node.js $(node --version) ist da."
-  else
-    if hat node; then echo "Node.js $(node --version) ist zu alt (mindestens 22.12)."; else echo "Node.js fehlt."; fi
-    echo "Vorschlag: Node.js 22 über nvm installieren – nur in Ihrem Benutzerkonto, ohne Systemänderung."
-    if frage "nvm $NVM_VERSION und Node.js 22 installieren?"; then
-      curl -fsSL "https://raw.githubusercontent.com/nvm-sh/nvm/$NVM_VERSION/install.sh" | bash
-      export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
-      # shellcheck disable=SC1091
-      . "$NVM_DIR/nvm.sh"
-      nvm install 22
-      nvm alias default 22
-    fi
-  fi
 fi
 
 # ------------------------------------------------------------ 2. Skill kopieren
 if [ "$NUR_PRUEFEN" = 0 ]; then
-  blau "3. Skill nach $ZIEL kopieren"
+  blau "2. Skill nach $ZIEL kopieren"
   TMP=""
   if [ -z "$QUELLE" ]; then
     echo "Lade den Skill von github.com/$REPO …"
@@ -127,14 +107,13 @@ if [ "$NUR_PRUEFEN" = 0 ]; then
 fi
 
 # ------------------------------------------------------------ 3. Prüfen
-blau "4. Prüfung"
+blau "3. Prüfung"
 PRUEF="$ZIEL/tools/umgebung.py"
 [ -f "$PRUEF" ] || PRUEF="${QUELLE:-.}/tools/umgebung.py"
 if hat python3 && [ -f "$PRUEF" ]; then
   if python3 -I "$PRUEF"; then
     blau "Fertig."
     echo "Claude Code (neu) starten und schreiben: „Ich möchte den Stammbaum meiner Familie erforschen.“"
-    echo "Wurde Node.js gerade über nvm installiert, vorher ein neues Terminal öffnen."
   else
     warn "Noch fehlt etwas (siehe oben). Claude hilft in Phase 0 weiter."
     exit 1

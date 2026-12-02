@@ -7,7 +7,8 @@
 # Optionen: -Ja (alle Fragen mit Ja), -NurPruefen, -OhneProgramme (nur Skill kopieren), -SkillsOrdner <Pfad>
 #
 # Was passiert (jeweils nach Rückfrage):
-#   1. Python 3.12 (nur für Ihr Benutzerkonto), Node.js LTS und Git über winget
+#   1. Python 3.12 (nur für Ihr Benutzerkonto) und Git über winget – mehr braucht der Skill nicht,
+#      auch die Familien-Website baut er mit Python allein
 #   2. Pillow (Bildbibliothek) mit pip – ImageMagick wird nicht mehr gebraucht
 #   3. Skill nach %USERPROFILE%\.claude\skills\ahnenforschung kopieren (vorhandene Fassung wird umbenannt)
 #   4. Prüfung mit tools\umgebung.py
@@ -72,23 +73,15 @@ if ($PSScriptRoot) {
 
 # ------------------------------------------------------------ 1. Programme
 if (-not $NurPruefen -and -not $OhneProgramme) {
-    Titel "1. Python, Node.js und Git"
+    Titel "1. Python und Git"
     if (-not (Hat "winget")) {
-        Warnung "winget fehlt (App-Installer aus dem Microsoft Store). Bitte installieren oder Python, Node.js LTS und Git von den Herstellerseiten laden."
+        Warnung "winget fehlt (App-Installer aus dem Microsoft Store). Bitte installieren oder Python und Git von den Herstellerseiten laden."
     } else {
         $fehlend = @()
         if (-not (FindePython)) { $fehlend += "Python.Python.3.12" }
-        if (-not (Hat "node")) { $fehlend += "OpenJS.NodeJS.LTS" }
-        else {
-            & node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=12)?0:1)"
-            if ($LASTEXITCODE -ne 0) {
-                Write-Host "Node.js $(node --version) ist zu alt (mindestens 22.12)."
-                if (Frage "Node.js LTS aktualisieren?") { & winget upgrade --id OpenJS.NodeJS.LTS --source winget --accept-source-agreements --accept-package-agreements --silent; PfadNeuLaden }
-            }
-        }
         if (-not (Hat "git")) { $fehlend += "Git.Git" }
         if ($fehlend.Count -eq 0) {
-            Write-Host "Python, Node.js und Git sind schon da."
+            Write-Host "Python und Git sind schon da."
         } elseif (Frage "Installieren: $($fehlend -join ', ')?") {
             foreach ($p in $fehlend) {
                 Write-Host "→ $p"

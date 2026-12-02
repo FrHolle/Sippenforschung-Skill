@@ -24,7 +24,7 @@ Quellen und Fristen: `archive.md`. Datenformat: `daten.md`.
 ## Identität – wann ist es dieselbe Person
 - **Grundregel:** zwei Personen gleichen Namens nur über **zwei unabhängige Merkmale** verbinden – Hausnummer, beide Eltern,
   Ehepartner, gleicher Patenkreis, genaues Geburtsdatum; jedes Merkmal aus einem anderen Eintrag. Ein Merkmal oder nur Name
-  und Zeit = `prob` mit `note`, warum; Widerspruch in `FRAGEN`.
+  und Zeit = `prob` mit `note`, warum; Widerspruch in `fragen`.
 - **Vettern gleichen Namens im selben Ort:** das Haus allein reicht nicht – Eltern **und** Ehefrau verlangen.
 - **Wieder verheiratete Witwe:** erscheint unter zwei Ehenamen – über **Geburtsnamen und Vater** in beiden Traueinträgen verbinden.
 - **Widersprüche:** Original vor Abschrift; wer hat die Angabe gemacht und wie lange nach dem Ereignis (Geburtsdatum im
@@ -33,7 +33,7 @@ Quellen und Fristen: `archive.md`. Datenformat: `daten.md`.
   (in `note` oder Protokoll) – und notieren, welcher neue Beleg die Zuordnung widerlegen würde.
 
 ## Konfession – Mischehen, Wechsel, Suche in der anderen Kirche
-- **Konfession je Person** in `personen.py` als `kon` (ev, luth, ref, uniert, altluth, rk, jued, menn), je Buch in
+- **Konfession je Person** in `personen.json` als `kon` (ev, luth, ref, uniert, altluth, rk, jued, menn), je Buch in
   `buecher.json` als `konfession`. `ideen.py` findet Mischehen, die Website zeigt die Konfession.
 - **Mischehen und Kinder:** Welche Konfession die Kinder bekamen, war je Staat und Zeit geregelt – **Faustregeln, regional
   verschieden** [ungeprüft, als Orientierung]: in Preußen nach der Deklaration von 1803 meist nach dem **Vater** (Rheinland

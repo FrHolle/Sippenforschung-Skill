@@ -4,7 +4,7 @@ Lesen beim Anlegen eines Projekts oder wenn ein Werkzeug fehlt oder bei der Inst
 
 ## Werkzeuge
 **Zuerst** `python3 -I SKILL_DIR/tools/umgebung.py` (Windows `python -I -X utf8 …`): zeigt OK/FEHLT für Python ≥ 3.9,
-Bilder (Pillow, ersatzweise ImageMagick), Node.js ≥ 22.12 und git und was jeweils zu tun ist; letzte Zeile `ALLES_DA`
+Bilder (Pillow, ersatzweise ImageMagick) und git und was jeweils zu tun ist; letzte Zeile `ALLES_DA`
 oder `FEHLT: …`. Fehlt viel, dem Nutzer das **Einrichtungsprogramm** aus dem README vorschlagen (Windows:
 `installieren\windows.cmd` doppelklicken; Linux/macOS: `bash installieren/linux-macos.sh`) – das ist für Einsteiger
 leichter als einzelne Befehle.
@@ -14,15 +14,14 @@ von Windows). Pillow muss für `python -I` sichtbar sein – also im Paketordner
 (`pip install --user`). Test: `python3 -I SKILL_DIR/tools/bild.py`. Was fehlt, beim Installieren helfen. Systeminstallationen vom Nutzer bestätigen
 lassen; interaktive Befehle gibst du ihm mit `!` davor, damit er sie selbst startet.
 
-- **Linux (Debian/Ubuntu/Mint):** `sudo apt install python3 python3-pil git` – Node aus den Paketquellen ist oft zu alt:
-  Node 22 LTS über nodejs.org (Binärarchiv) oder NodeSource bzw. `nvm`. Fedora: `sudo dnf install python3 python3-pillow git nodejs`
-  (Version prüfen). Arch: `sudo pacman -S python python-pillow git nodejs npm`. (`pip install Pillow` scheitert unter
+- **Linux (Debian/Ubuntu/Mint):** `sudo apt install python3 python3-pil git`. Fedora: `sudo dnf install python3 python3-pillow git`.
+  Arch: `sudo pacman -S python python-pillow git`. (`pip install Pillow` scheitert unter
   Debian/Ubuntu an „externally-managed-environment“ – dort das Paket `python3-pil` nehmen.)
 - **Windows 10/11:** winget, **immer mit allen Schaltern**, sonst bricht es an der Frage zur Quelle msstore ab:
   `winget install --id <paket> --source winget --accept-source-agreements --accept-package-agreements`
-  (Pakete `Python.Python.3.12` mit `--scope user`, `OpenJS.NodeJS.LTS`, `Git.Git`), dann `python -m pip install Pillow`.
+  (Pakete `Python.Python.3.12` mit `--scope user` und `Git.Git`), dann `python -m pip install Pillow`.
   Danach **Claude Code neu starten**, damit PATH die Programme kennt.
-- **macOS:** Homebrew `brew install python pillow node git`. (Nicht Schwerpunkt dieses Forks, sollte aber gehen.)
+- **macOS:** Homebrew `brew install python pillow git`. (Nicht Schwerpunkt dieses Forks, sollte aber gehen.)
 
 ## Windows im Einzelnen
 - **Python:** `python3` ist oft nur ein nicht funktionierender Platzhalter aus dem Microsoft Store („Python wurde nicht
@@ -59,7 +58,7 @@ vergrößern, dass der Eintrag den Bildschirm füllt.
 1. Fragen, wo das Projekt liegen soll (Vorschlag `~/Ahnenforschung`, Windows `C:\Users\<name>\Ahnenforschung`), und anlegen:
    `python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`.
    Will der Nutzer zuerst sehen, wie die Website aussieht, daneben ein Beispiel anlegen:
-   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dann `cd web && npm install && npm run vorschau`
+   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dann dort `python3 -I tools/website.py --vorschau`
    (im Hintergrund) und den Link http://localhost:4321 schicken.
 2. Im Projekt `git init` und erste Speicherung (git = Versionsgeschichte, falls etwas schiefgeht). Empfehlen, Claude Code
    künftig **aus diesem Ordner** zu starten (`CLAUDE.md` sorgt dafür, dass es nahtlos weitergeht).

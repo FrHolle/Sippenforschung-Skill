@@ -6,6 +6,8 @@ Gibt FEHLER aus (zerstören die Website oder sind sachlich falsch) und HINWEISE 
 Rückgabewert 1, wenn es Fehler gibt.
 """
 import datetime, json, os, re, sys, unicodedata
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stamm  # noqa: E402 – daten/personen.json
 if sys.argv[1:2] in (["-h"], ["--help"]):   # Hilfe statt Absturz
     sys.exit(__doc__.strip())
 for _s in (sys.stdout, sys.stderr):   # UTF-8-Ausgabe auch unter Windows ohne -X utf8
@@ -41,12 +43,8 @@ def ortswoerter(fakten):
 
 def main():
     err, warn, info = [], [], []
-    ns = {}
-    try:
-        exec(open(os.path.join(DATEN, "personen.py"), encoding="utf-8-sig").read(), ns)
-    except Exception as e:  # noqa: BLE001
-        sys.exit(f"FEHLER: daten/personen.py lässt sich nicht laden: {e}")
-    P, NEBEN, LINIEN, GLEICH = ns.get("P", {}), ns.get("NEBEN", []), ns.get("LINIEN", {}), ns.get("GLEICH", {})
+    ns = stamm.lade_oder_ende(DATEN)
+    P, NEBEN, LINIEN, GLEICH = ns["P"], ns["NEBEN"], ns["LINIEN"], ns["GLEICH"]
     eintr = jload("eintraege.json", [])
     buecher, trans, mk = jload("buecher.json", {}), jload("transkriptionen.json", {}), jload("markierungen.json", {})
     keys = [z.get("schluessel") for z in eintr]
@@ -83,18 +81,18 @@ def main():
             warn.append(f"Seitenverwandter '{s.get('n')}' hat keinen Text (t) – auf der Website steht nur der Name")
     for a, c in GLEICH.items():
         if c not in P:
-            err.append(f"GLEICH: {a} -> {c}, aber Person {c} existiert nicht")
+            err.append(f"gleich: {a} -> {c}, aber Person {c} existiert nicht")
         elif not P[c].get("n") or P[c]["n"] in ("?",) or P[c]["n"].startswith(PLATZHALTER):
-            err.append(f"GLEICH: {a} -> {c}, aber Person {c} ist ein Platzhalter (ohne Namen) – der Alias muss auf eine echte Person zeigen")
+            err.append(f"gleich: {a} -> {c}, aber Person {c} ist ein Platzhalter (ohne Namen) – der Alias muss auf eine echte Person zeigen")
     for k in LINIEN:
         if k not in range(8, 16):
-            err.append(f"LINIEN: Linie {k} – Linien haben die Nummern 8 bis 15 (Urgroßeltern)")
+            err.append(f"linien: Linie {k} – Linien haben die Nummern 8 bis 15 (Urgroßeltern)")
     namen = {}
     for k, v in sorted(LINIEN.items()):
         namen.setdefault(str(v[0]).strip().lower(), []).append(k)
     for n, ks in namen.items():
         if len(ks) > 1:
-            err.append(f"LINIEN: Linien {', '.join(map(str, ks))} heißen gleich „{LINIEN[ks[0]][0]}“ – unterscheiden "
+            err.append(f"linien: Linien {', '.join(map(str, ks))} heißen gleich „{LINIEN[ks[0]][0]}“ – unterscheiden "
                        "(z. B. „Müller aus Esslingen“ und „Müller aus Plauen“), sonst kann die Website sie nicht trennen")
     for d in jload("dokumente.json", []):
         if isinstance(d, dict) and not (d.get("beschreibung") or "").strip():
@@ -105,14 +103,14 @@ def main():
     for i, x in enumerate(ns.get("FRAGEN", [])):
         if not (isinstance(x, str) or (isinstance(x, (tuple, list)) and len(x) == 2
                                        and all(isinstance(y, str) for y in x))):
-            err.append(f"FRAGEN[{i}]: soll Text oder ein Paar (\"Frage\", \"Stand…\") sein, nicht {type(x).__name__} "
+            err.append(f"fragen[{i + 1}]: soll {{\"frage\": …, \"antwort\": …}} sein, nicht {type(x).__name__} "
                        f"{str(x)[:60]} – der Website-Export würde daran scheitern")
     for i, h in enumerate(ns.get("HYPOTHESEN", [])):
         if not isinstance(h, dict):
-            err.append(f"HYPOTHESEN[{i}]: soll dict(linie=…, titel=…, text=…, punkte=[…], eintraege=[…]) sein, nicht "
+            err.append(f"hypothesen[{i + 1}]: soll {{\"linie\": …, \"titel\": …, \"text\": …, \"punkte\": […], \"eintraege\": […]}} sein, nicht "
                        f"{type(h).__name__} {str(h)[:60]} – erschiene nicht auf der Website (reference/daten.md)")
         elif any(not (isinstance(x, (tuple, list)) and len(x) == 2) for x in h.get("punkte", [])):
-            err.append(f"HYPOTHESEN[{i}]: jeder Punkt in „punkte“ soll ein Paar (\"Name\", \"Text\") sein – der Export würde scheitern")
+            err.append(f"hypothesen[{i + 1}]: jeder Punkt in „punkte“ soll {{\"name\": …, \"text\": …}} sein – der Export würde scheitern")
     for k, t in trans.items():
         if not isinstance(t, dict):
             err.append(f"transkriptionen.json „{k}“: soll {{\"original\": …, \"de\": …}} sein")
@@ -152,8 +150,8 @@ def main():
     bekannt = [k for k in range(8, 16) if P.get(k, {}).get("st") in ("doc", "prob")]
     fehlt = [f"{k} ({P[k].get('n', '?')})" for k in bekannt if k not in LINIEN]
     if fehlt:   # ohne LINIEN zeigt die Website keine Linien und keine Farben im Fächer
-        warn.append(f"LINIEN: Linie fehlt für {', '.join(fehlt)}"
-                    " – sobald die Urgroßeltern (8–15) bekannt sind, LINIEN in daten/personen.py ausfüllen (reference/daten.md)")
+        warn.append(f"linien: Linie fehlt für {', '.join(fehlt)}"
+                    " – sobald die Urgroßeltern (8–15) bekannt sind, „linien“ in daten/personen.json ausfüllen (reference/daten.md)")
 
     orte = jload("orte.json", {})
     muster = []
@@ -191,7 +189,7 @@ def main():
                 return f[:i] + " " + f[re.compile(r"\w*").match(f, m.end()).end():]
         return f
 
-    def unbekannt(p):   # wie placeholder() in export_web.py
+    def unbekannt(p):   # wie placeholder() in website_daten.py
         return p.get("n", "").startswith(PLATZHALTER) or p.get("n", "") in ("", "?")
 
     # Verknüpfung mit dem ursprünglichen Stammbaum (ged/uid aus ged_import.py) – für den Abgleich (ged_export.py --differenz)
@@ -207,7 +205,7 @@ def main():
     for g, ks in geds.items():
         haupt = {GLEICH.get(k, k) for k in ks}
         if len(haupt) > 1:
-            warn.append(f"Personen {', '.join(map(str, sorted(ks)))} haben dasselbe ged {g} – dieselbe Person (dann GLEICH) "
+            warn.append(f"Personen {', '.join(map(str, sorted(ks)))} haben dasselbe ged {g} – dieselbe Person (dann „gleich“) "
                         "oder eine falsche ID?")
     if geds:
         ohne = sorted(k for k, p in P.items() if isinstance(k, int) and k not in GLEICH and not unbekannt(p) and not p.get("ged"))
@@ -242,7 +240,7 @@ def main():
                 ohne_ortsliste.append(f"{k}: „{f}“ (Ort „{ort}“)")
     if ohne_komma:
         warn.append(f"{len(ohne_komma)} Heiraten ohne Komma zwischen Ort und Partner (im GEDCOM-Export könnte der Name "
-                    "im Ort landen) – in daten/personen.py zu „⚭ Datum Ort, Partner“ ändern: " + "; ".join(ohne_komma[:5])
+                    "im Ort landen) – in daten/personen.json zu „⚭ Datum Ort, Partner“ ändern: " + "; ".join(ohne_komma[:5])
                     + (" …" if len(ohne_komma) > 5 else ""))
     if ohne_ortsliste:
         warn.append(f"{len(ohne_ortsliste)} Heiraten mit einem Ort, der nicht in orte.json steht – der GEDCOM-Export erkennt "
@@ -282,7 +280,7 @@ def main():
                 zusaetze.append(f"{k}: „{f}“ → „… {ort}, {' '.join(rest)}“")
     if zusaetze:
         warn.append(f"{len(zusaetze)} Fakten (*, †) mit Zusatz hinter dem Ort ohne Komma (im GEDCOM-Export landete er bei "
-                    "einem Ort außerhalb von orte.json im Ort) – in daten/personen.py zu „* Datum Ort, Zusatz“ ändern: "
+                    "einem Ort außerhalb von orte.json im Ort) – in daten/personen.json zu „* Datum Ort, Zusatz“ ändern: "
                     + "; ".join(zusaetze[:5]) + (" …" if len(zusaetze) > 5 else ""))
 
     # Hausnummer im Eintrag: hinter „Hausnr.“, „Haus Nr.“, „Nr.“, „No“, „N°“, „Haus“, im Feld „[Haus] …“ oder direkt

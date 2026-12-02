@@ -42,7 +42,7 @@ Latein, Abkürzungen, Fallen), `methodik.md` (Einträge verknüpfen, Identität,
    `daten/rechercheprotokoll.md`, und beim Abschnitt „In Arbeit“ weitermachen. Dem Nutzer kurz sagen, wo ihr steht.
    **Version:** `python3 -I SKILL_DIR/tools/version.py <projektordner>` und nach der letzten Zeile handeln:
    - `PROJEKT_AKTUALISIEREN` → `python3 -I SKILL_DIR/tools/neues_projekt.py <projektordner>` anbieten (Daten bleiben,
-     eigene Änderungen an Website und `tools/` werden mit der neuen Vorlage zusammengeführt), danach in `web/` `npm install`.
+     eigene Änderungen an Website und `tools/` werden mit der neuen Vorlage zusammengeführt), danach `python3 -I tools/website.py`.
      Die Ausgabe mit dem Nutzer durchgehen (`reference/website.md` → Projekt aktualisieren).
    - `PROJEKT_NEUER` → nur raten, den Skill zu aktualisieren. `SKILL_NICHT_GEFUNDEN` → Prüfung aus `SKILL_DIR` starten.
 2. Noch kein Projekt → **Phase 0**.
@@ -54,7 +54,7 @@ Bash-Skripte, die nur unter Linux liefen.
 
 ## Phase 0 – Vorbereitung (einmalig)
 **Zuerst `reference/installation.md` lesen** und danach vorgehen: Werkzeuge prüfen mit `python3 -I SKILL_DIR/tools/umgebung.py`
-(Python ≥ 3.9, Pillow oder ImageMagick, Node ≥ 22.12, git; fehlt viel → Einrichtungsprogramm aus dem README vorschlagen), Windows-Besonderheiten, Browser, Projekt anlegen (`python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`,
+(Python ≥ 3.9, Pillow oder ImageMagick, git – mehr braucht es nicht; fehlt viel → Einrichtungsprogramm aus dem README vorschlagen), Windows-Besonderheiten, Browser, Projekt anlegen (`python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`,
 optional zusätzlich ein Beispielprojekt mit `--beispiel`), `git init`, „Für wen“ in `STAND.md` und Titel der Website.
 **Frag nach Herkunftsregionen und Konfessionen** der vier Großelternfamilien – davon hängt ab, welche Archive in Frage
 kommen (`reference/archive.md`). Trag sie in `STAND.md` ein, ebenso vorhandene Zugänge (Archion-Pass, Ancestry, MyHeritage).
@@ -71,7 +71,7 @@ Ziel: über 3–4 Generationen möglichst viel wissen, bevor du in die Kirchenb�
 - Empfiehl, die ältesten lebenden Verwandten jetzt zu befragen. Biete eine Fragenliste an.
 - **Verwandtschaft wörtlich nehmen**, wie die Familie sie sagt („Urgroßvater der Oma“ ≠ „Vater der Oma“) – nie so
   umdeuten, wie es in die Daten passt. Bei Unklarheit nachfragen. Zuordnung nur nach Vorname = `prob` mit Notiz.
-- Alles eintragen: `daten/angaben_familie.md` (wer hat was gesagt), Personen in `daten/personen.py` mit Status `fam`
+- Alles eintragen: `daten/angaben_familie.md` (wer hat was gesagt), Personen in `daten/personen.json` mit Status `fam`
   (Format im Kopf der Datei und in `reference/daten.md`). Lebende nur Name und Geburtsjahr.
 - **Vorhandener Stammbaum** (GEDCOM `.ged` aus MyHeritage, Ancestry, Gramps, Ahnenblatt …; MyHeritage-Sicherung `.ftb`):
   `tools/ged_import.py`, `tools/ftb_export.py` – Vorgehen in `reference/daten.md`. Ein Baum, den die Familie selbst
@@ -118,22 +118,23 @@ Grundschleife für jede Person:
       `ausschnitte/<schluessel>.jpg`) und `arbeit/rahmen_<schluessel>.jpg` **ansehen**,
    5. Transkription und Übertragung in `daten/transkriptionen.json` (`original` buchstabengetreu mit `[Spalte]`, unsichere
       Stellen „(?)“, unleserliche „[…]“; `de` verständliche Übertragung, Latein übersetzt, alte Begriffe erklärt),
-   6. Person(en) in `daten/personen.py` (`f` Fakten, `r` Schlüssel, `st="doc"`, `kon`), Geschwister und verwandte Paten in
-      `NEBEN`; einen Beleg an eine vorhandene Person hängen: `python3 -I tools/eintragen.py beleg <nummer | Namensteil aus NEBEN> <schluessel>`.
-   Neuer Ort → `tools/orte.py neu "Ort"` (Karte); neue Urgroßeltern (8–15) → Linie in `LINIEN`.
+   6. Person(en) in `daten/personen.json` (`f` Fakten, `r` Schlüssel, `"st": "doc"`, `kon`) mit
+      `python3 -I tools/eintragen.py person <nummer> arbeit/p.json [--zusammenfuehren]`, Geschwister und verwandte Paten in
+      `neben`; einen Beleg an eine vorhandene Person hängen: `python3 -I tools/eintragen.py beleg <nummer | Namensteil aus neben> <schluessel>`.
+   Neuer Ort → `tools/orte.py neu "Ort"` (Karte); neue Urgroßeltern (8–15) → Linie in `linien`.
 6. **Suche ins Protokoll** `daten/rechercheprotokoll.md` – auch erfolglose, mit Umfang (welche Jahre/Bilder) und ob
    **belegt** (Bild für Bild gelesen) oder nur **orientierend**. Auffällige Funde unterwegs (seltener Familienname,
    gleiches Haus, Name aus der Familienerzählung) mit Bild notieren – Spur, kein Beleg.
 7. `python3 -I tools/kontrolle.py` ausführen und Fehler beheben.
 
 Regeln, die die Qualität schützen:
-- **Bevor du etwas als neu meldest, durchsuche** `personen.py`, `eintraege.json` und `rechercheprotokoll.md`.
+- **Bevor du etwas als neu meldest, durchsuche** `personen.json`, `eintraege.json` und `rechercheprotokoll.md`.
 - **Daten schreiben:** `eintraege`, `buecher`, `transkriptionen`, `dokumente`, `orte`, `markierungen` nur über
   `python3 -I tools/eintragen.py <datei> <schlüssel> arbeit/x.json` (Objekt nach `arbeit/x.json` schreiben; `--zusammenfuehren`
-  ändert nur die angegebenen Felder); Belege bei Personen über `eintragen.py beleg`; übrige Änderungen an `personen.py`
-  und Markdown mit dem Bearbeitungswerkzeug. Nie `sed -i` und keine Skripte, die eine Datendatei komplett neu schreiben.
+  ändert nur die angegebenen Felder); Personen über `eintragen.py person`, Belege über `eintragen.py beleg`; übrige kleine
+  Änderungen an `personen.json` (Linien, Fragen, ein Fakt) und Markdown mit dem Bearbeitungswerkzeug, danach `kontrolle.py`. Nie `sed -i` und keine Skripte, die eine Datendatei komplett neu schreiben.
 - **`doc` nur, was du direkt auf dem Bild gelesen hast.** Gleicher Name und passende Zeit ohne direkten Beleg = `prob` + Notiz.
-- **Nichts dazuerfinden.** Unsicheres „(?)“, Widersprüche in `FRAGEN`. Schreiber irrten sich (Vornamen, Alter, Geburtsort).
+- **Nichts dazuerfinden.** Unsicheres „(?)“, Widersprüche in `fragen`. Schreiber irrten sich (Vornamen, Alter, Geburtsort).
 - **Den ganzen Eintrag lesen, auch die Ränder** – spätere Vermerke (Trauung, Tod, Legitimation, Konversion) sind oft das Wertvollste.
 - **Familie über Häuser:** gleiche Hausnummer und gleicher Beruf über Generationen ist eine starke Spur.
 - **Orte prüfen:** Neustadt, Hausen, Kirchberg, Hirschberg gibt es oft – Amt/Oberamt/Kreis im Eintrag entscheidet;
@@ -175,7 +176,7 @@ Modell** starten (Agent mit `model: "sonnet"`): Suchen und erstes Lesen schaffen
 
 ### Wann aufhören
 Eine Linie endet, wenn die Bücher schweigen (uneheliches Kind ohne Vater, verbrannte Bücher, Lücken im Dreißigjährigen
-Krieg) oder im 17. Jahrhundert. In `FRAGEN`/`archivanfragen.md` notieren (Ersatzquellen: `methodik.md` → Tote Punkte)
+Krieg) oder im 17. Jahrhundert. In `fragen`/`archivanfragen.md` notieren (Ersatzquellen: `methodik.md` → Tote Punkte)
 und zum nächsten Zweig. `daten/STAND.md` („In Arbeit“) laufend aktualisieren.
 
 ## Phase 3 – Wissenswertes und Geschichte der Hauptlinie
@@ -187,12 +188,12 @@ Ausführlich `reference/geschichten.md`. Das liest die Familie am liebsten – n
 
 ## Phase 4 – Website (rein lokal, ohne Webspace)
 Ausführlich `reference/website.md`. Kurz:
-1. `cd web && npm install` (einmal), dann `npm run vorschau` **im Hintergrund** → http://localhost:4321 zeigen.
-   (Claude Desktop: `.claude/launch.json` für die Vorschau.)
+1. `python3 -I tools/website.py --vorschau` **im Hintergrund** → http://localhost:4321 zeigen. Nur Python – kein
+   Node.js, kein `npm install`. (Claude Desktop: `.claude/launch.json` für die Vorschau.)
 2. `daten/web.json` einstellen: Titel, Startseite, Kontakt (optional).
-3. Nach jeder Datenänderung: `npm run daten && npm run build`. Meldungen `ACHTUNG: toter Link` sofort beheben.
-4. **Weitergeben ohne Webspace:** `npm run offline` erzeugt den Ordner `website/` im Projekt – Doppelklick auf
-   `index.html` genügt (Linux, Windows, macOS). Weitergabe per USB-Stick, ZIP oder E-Mail (Größe prüfen). Vorher mit dem
+3. Nach jeder Datenänderung: `python3 -I tools/website.py` (eine laufende Vorschau zeigt nach Neuladen den neuen Stand). Meldungen `ACHTUNG: toter Link` sofort beheben.
+4. **Weitergeben ohne Webspace:** der Ordner `website/` im Projekt – Doppelklick auf `index.html` genügt (Linux,
+   Windows, macOS; auch die Suche geht ohne Server). Weitergabe per USB-Stick, ZIP oder E-Mail (Größe prüfen). Vorher mit dem
    Nutzer `reference/datenschutz.md` durchgehen (Lebende, `SENSIBEL`-Hinweise aus `kontrolle.py`, Freigaben in
    `web.json` → `sensibel_freigegeben`). **Nichts veröffentlichen oder versenden ohne ausdrückliche Zustimmung.**
    Es gibt bewusst keine Vorlagen für Netlify, Cloudflare, Docker oder Apache.
@@ -215,20 +216,21 @@ selbst verschicken** (keine E-Mail, kein Formular, kein Issue).
 - Daten ohne Sicherung in git überschreiben; nach größeren Schritten Speichern vorschlagen (`git add -A && git commit -m "…"`).
 
 ## Projektdateien
-`daten/`: `STAND.md` (Einstieg), `personen.py` (Vorfahren, `LINIEN`, `NEBEN`, `FRAGEN`, `HYPOTHESEN`, `GLEICH`),
+`daten/`: `STAND.md` (Einstieg), `personen.json` (Vorfahren, `linien`, `neben`, `fragen`, `hypothesen`, `gleich`),
 `eintraege.json`, `buecher.json`, `transkriptionen.json`, `markierungen.json`, `rechercheprotokoll.md`,
 `angaben_familie.md`, `archivanfragen.md`, `wissenswertes.md`, `geschichte.md`, `web.json`, `dokumente.json`,
 `orte.json` (Format `reference/daten.md`). Dazu `ausschnitte/` und `quellen/` (Ausschnitte für die Website / volle
 Auflösung), `dokumente/` (Originale der Familie), `arbeit/` (nicht auf die Website), `notizen_fuer_skill.md`,
-`tools/` (Kopie aus dem Skill – Aktualisierung über `neues_projekt.py`), `web/`, `website/` (Offline-Ausgabe).
+`tools/` (Kopie aus dem Skill – Aktualisierung über `neues_projekt.py`), `web/` (Gestaltung und Skripte der Website), `website/` (fertige Website zum Weitergeben).
 
 ## Werkzeuge (`tools/`, aus dem Projektordner `python3 -I tools/<werkzeug>`; Optionen zeigt `--help`)
 | Werkzeug | Wofür |
 |---|---|
 | `neues_projekt.py` | Projekt anlegen oder aktualisieren (`--beispiel` = erfundene Beispielfamilie) |
 | `version.py` | Version von Skill und Projekt vergleichen |
-| `umgebung.py` | prüft Python, Bilder (Pillow/ImageMagick), Node.js und git; letzte Zeile `ALLES_DA` oder `FEHLT: …` |
-| `eintragen.py` | Einträge in `daten/*.json` und Belege `r` in `personen.py` schreiben, ohne das Format zu ändern |
+| `umgebung.py` | prüft Python, Bilder (Pillow/ImageMagick) und git; letzte Zeile `ALLES_DA` oder `FEHLT: …` |
+| `eintragen.py` | Einträge in `daten/*.json`, Personen (`person`) und Belege `r` (`beleg`) in `personen.json` schreiben |
+| `stamm.py` | lädt `personen.json` für alle Werkzeuge; direkt aufgerufen prüft es die Datei (Zeile und Spalte bei Fehlern) |
 | `ausschnitt.py`, `rahmen.py`, `gegenlesen.py` | Ausschnitt (Anteile der Seite), Rahmen (Anteile des Ausschnitts), Lesung in zwei Hälften prüfen |
 | `bild.py` | gemeinsame Bildfunktionen (Pillow, sonst ImageMagick); direkt aufgerufen zeigt es, welche Bibliothek benutzt wird |
 | `buchkarte.py` | Überblick über ein Buch aus gespeicherten Bildern; Register spaltenweise (`--spalten`) |
@@ -240,4 +242,5 @@ Auflösung), `dokumente/` (Originale der Familie), `arbeit/` (nicht auf die Webs
 | `ged_import.py`, `ftb_export.py` | Stammbaum einlesen (GEDCOM; MyHeritage-Sicherung .ftb); `--ged-id` verknüpft Personen mit dem Baum |
 | `ged_export.py` | Export nach GEDCOM 5.5.1 (ZIP mit Bildern, `--ordner`, `--wurzel`, `--mit-lebenden`) |
 | `bremse.py` | Bremse gegen Sperren (`hole`, `skript`, `stand`, `stopp`, `freigeben`) |
-| `export_web.py`, `ahnenfaecher.py` | Daten → Website (ruft `npm run daten` auf); Ahnenfächer als Poster zum Drucken |
+| `website.py` | Familien-Website nach `website/` bauen (`--vorschau` = zusätzlich lokaler Server); nur Python |
+| `website_daten.py`, `ahnenfaecher.py` | Daten für die Website aufbereiten (von `website.py` benutzt); Ahnenfächer als Poster zum Drucken |

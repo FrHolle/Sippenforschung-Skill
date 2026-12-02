@@ -5,13 +5,13 @@ Aufruf: python3 <skill>/tools/neues_projekt.py <zielordner> [--beispiel]
   --beispiel     kopiert auch die erfundenen Beispieldaten (Familie Rieger/Hofmann, evangelisch und katholisch),
                  damit die Website sofort ausprobiert werden kann
        python3 <skill>/tools/neues_projekt.py <projektordner> --erledigt <datei> [--erledigt <datei> …]
-  --erledigt     nach manueller Übernahme von Vorlagenänderungen (Datei „zur Prüfung“, z. B. web/src/pages/index.astro)
+  --erledigt     nach manueller Übernahme von Vorlagenänderungen (Datei „zur Prüfung“, z. B. web/stil.css)
                  die neue Vorlagenversion als Grundlage speichern; die Datei im Projekt bleibt unverändert und wird
                  bei weiteren Aktualisierungen nicht mehr gemeldet
 
-Erzeugt: daten/ (leere Gerüste oder Beispiel), web/ (Astro-Website), tools/ (Kopie der Werkzeuge),
+Erzeugt: daten/ (leere Gerüste oder Beispiel), web/ (Gestaltung und Skripte der Website), tools/ (Kopie der Werkzeuge),
 ausschnitte/, quellen/, dokumente/, arbeit/, CLAUDE.md, .gitignore, .gitattributes (Zeilenenden LF auch unter Windows)
-und .claude/launch.json (Vorschau in Claude Desktop). In .claude/settings.json ergänzt es Sperren: kein direktes
+und .claude/launch.json (Vorschau in Claude Desktop, mit dem Python, das dieses Skript ausführt). In .claude/settings.json ergänzt es Sperren: kein direktes
 curl/wget (Downloads laufen über die Bremse tools/bremse.py) und kein WebFetch auf Archion, FamilySearch, Ancestry,
 MyHeritage (deren Bedingungen verbieten automatisiertes Abrufen); übrige Einstellungen bleiben unverändert.
 Vorhandene Daten werden nie überschrieben.
@@ -41,10 +41,10 @@ def copy(src, out):
     shutil.copy2(src, out)
 
 
-SKIP = ("node_modules", "dist", "offline", ".astro", "__pycache__")
+SKIP = ("node_modules", "__pycache__")
 VORLAGE = ".skill_vorlage"   # Kopie der Vorlage, aus der das Projekt entstand (Grundlage der Drei-Wege-Aktualisierung)
 OFFEN = "offen.json"         # in .skill_vorlage/: Vorschläge aus Konflikten, die auf --erledigt warten
-IMMER_VORLAGE = {"web/package-lock.json"}   # ändert npm install, nicht der Nutzer: nicht zusammenführen, neu nehmen
+IMMER_VORLAGE = set()   # Dateien, die nie zusammengeführt, sondern immer neu aus der Vorlage genommen werden
 OHNE_GROSSKLEIN = os.name == "nt" or sys.platform == "darwin"   # Dateisystem unterscheidet meist keine Groß-/Kleinschreibung
 
 
@@ -271,7 +271,7 @@ def erledige(dst, pfad):
     teil, _, rest = rel.partition("/")
     src = {"web": os.path.join(SKILL, "template", "web"), "tools": os.path.join(SKILL, "tools")}.get(teil)
     if not src or not rest:
-        print(f"ACHTUNG: {pfad} – einen Pfad in web/ oder tools/ des Projekts angeben (z. B. web/src/pages/index.astro).")
+        print(f"ACHTUNG: {pfad} – einen Pfad in web/ oder tools/ des Projekts angeben (z. B. web/stil.css).")
         return False
     new, alt = os.path.join(src, rest), os.path.join(dst, VORLAGE, teil, rest)
     if ausserhalb(dst, alt) or kollision(dst, alt):
@@ -392,7 +392,14 @@ def main():
     for d in ("ausschnitte", "quellen", "dokumente", "arbeit"):
         os.makedirs(os.path.join(dst, d), exist_ok=True)
     os.makedirs(os.path.join(dst, ".claude"), exist_ok=True)
-    for name in ("CLAUDE.md", ".gitignore", ".gitattributes", "notizen_fuer_skill.md", os.path.join(".claude", "launch.json")):
+    launch = os.path.join(dst, ".claude", "launch.json")
+    if not os.path.lexists(launch) and not ausserhalb(dst, launch) and not kollision(dst, launch):
+        # Vorschau in Claude Desktop: dasselbe Python wie hier (unter Windows ist „python3“ oft nur ein Platzhalter)
+        schreib(launch, (json.dumps({"version": "0.0.1", "configurations": [{
+            "name": "website", "runtimeExecutable": sys.executable,
+            "runtimeArgs": ["-I", "-X", "utf8", "tools/website.py", "--vorschau"], "port": 4321}]},
+            ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    for name in ("CLAUDE.md", ".gitignore", ".gitattributes", "notizen_fuer_skill.md"):
         out = os.path.join(dst, name)
         if not os.path.lexists(out) and not ausserhalb(dst, out) and not kollision(dst, out):
             copy(os.path.join(SKILL, "template", name), out)
@@ -418,7 +425,7 @@ def main():
         print("Wird bei jeder Aktualisierung gemeldet, bis es erledigt ist. Nach manueller Übernahme ausführen:\n"
               f"  python3 -I {os.path.abspath(__file__)} {dst} --erledigt <datei> [--erledigt <datei> …]")
     if any(f.startswith("web/") for k in ("ueberschrieben", "gesichert", "zusammengefuehrt") for f in erg[k]):
-        print("Danach in web/: `npm install` und `npm run daten`.")
+        print("Danach die Website neu bauen: python3 -I tools/website.py")
 
 
 if __name__ == "__main__":

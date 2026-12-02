@@ -4,7 +4,7 @@ Aufruf aus dem Repository-Ordner:  python3 -m unittest discover -s tests -v
 (Windows: python -X utf8 -m unittest discover -s tests -v)
 Jeder Test arbeitet in einem frisch angelegten Beispielprojekt in einem temporären Ordner; nichts geht ins Netz.
 """
-import json, os, shutil, subprocess, sys, tempfile, unittest, warnings, zipfile
+import json, os, re, shutil, subprocess, sys, tempfile, unittest, warnings, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(REPO, "skills", "ahnenforschung")
@@ -24,6 +24,15 @@ def run(*args, cwd=None, env=None, check=True):
     if check and r.returncode != 0:
         raise AssertionError(f"{args} → {r.returncode}\n{r.stdout}\n{r.stderr}")
     return r
+
+
+def personen(p):
+    return json.load(open(os.path.join(p, "daten", "personen.json"), encoding="utf-8"))
+
+
+def personen_schreiben(p, roh):
+    with open(os.path.join(p, "daten", "personen.json"), "w", encoding="utf-8") as f:
+        json.dump(roh, f, ensure_ascii=False, indent=1)
 
 
 class Projekt(unittest.TestCase):
@@ -51,14 +60,16 @@ class TestNeuesProjekt(Projekt):
         self.assertFalse(os.path.exists(os.path.join(self.p, "tools", "neues_projekt.py")))
 
     def test_aktualisierung_behaelt_eigene_aenderung(self):
-        f = os.path.join(self.p, "web", "src", "styles", "global.css")
+        f = os.path.join(self.p, "web", "stil.css")
         with open(f, "a", encoding="utf-8") as fh:
             fh.write("\n/* eigene Änderung */\n")
         r = run(os.path.join(TOOLS, "neues_projekt.py"), self.p)
         self.assertIn("Projekt bereit", r.stdout)
         self.assertIn("eigene Änderung", open(f, encoding="utf-8").read())
         # Daten bleiben unverändert
-        self.assertIn("Friedrich Rieger", open(os.path.join(self.p, "daten", "personen.py"), encoding="utf-8").read())
+        self.assertEqual(personen(self.p)["personen"]["8"]["n"], "Friedrich Rieger")
+        launch = json.load(open(os.path.join(self.p, ".claude", "launch.json"), encoding="utf-8"))
+        self.assertEqual(launch["configurations"][0]["runtimeExecutable"], sys.executable)
 
 
 class TestKontrolle(Projekt):
@@ -67,9 +78,9 @@ class TestKontrolle(Projekt):
         self.assertIn("Alles in Ordnung", r.stdout)
 
     def test_fehler_wird_gemeldet(self):
-        f = os.path.join(self.p, "daten", "personen.py")
-        t = open(f, encoding="utf-8").read().replace('"beispiel_taufe_friedrich_rieger_1890", ', '"gibt_es_nicht", ', 1)
-        open(f, "w", encoding="utf-8").write(t)
+        roh = personen(self.p)
+        roh["personen"]["8"]["r"][0] = "gibt_es_nicht"
+        personen_schreiben(self.p, roh)
         r = self.tool("kontrolle.py", check=False)
         self.assertEqual(r.returncode, 1)
         self.assertIn("gibt_es_nicht", r.stdout)
@@ -82,11 +93,20 @@ class TestKontrolle(Projekt):
         self.assertIn("SENSIBEL", r.stdout)
 
     def test_heirat_ohne_komma(self):
-        f = os.path.join(self.p, "daten", "personen.py")
+        f = os.path.join(self.p, "daten", "personen.json")
         t = open(f, encoding="utf-8").read().replace('"⚭ 1893 Plochingen, Rosine Mack"', '"⚭ 1893 Plochingen Rosine Mack"')
         open(f, "w", encoding="utf-8").write(t)
         r = self.tool("kontrolle.py")
         self.assertIn("ohne Komma", r.stdout)
+
+    def test_kaputtes_json_wird_verstaendlich_gemeldet(self):
+        f = os.path.join(self.p, "daten", "personen.json")
+        t = open(f, encoding="utf-8").read().replace('"n": "Karl Rieger",', '"n": "Karl Rieger"', 1)
+        open(f, "w", encoding="utf-8").write(t)
+        r = self.tool("kontrolle.py", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("Zeile", r.stderr)
+        self.assertIn("Komma", r.stderr)
 
 
 class TestEintragen(Projekt):
@@ -99,9 +119,9 @@ class TestEintragen(Projekt):
         self.assertIn("hinzugefügt", r.stdout)
         r = self.tool("eintragen.py", "beleg", "8", "esslingen_tod_friedrich_rieger_1944")
         self.assertIn("hinzugefügt", r.stdout)
-        ns = {}
-        exec(open(os.path.join(self.p, "daten", "personen.py"), encoding="utf-8").read(), ns)
-        self.assertIn("esslingen_tod_friedrich_rieger_1944", ns["P"][8]["r"])
+        self.assertIn("esslingen_tod_friedrich_rieger_1944", personen(self.p)["personen"]["8"]["r"])
+        r = self.tool("eintragen.py", "beleg", "Gottlob", "esslingen_tod_friedrich_rieger_1944")
+        self.assertIn("Seitenverwandter", r.stdout)
         daten = open(os.path.join(self.p, "daten", "eintraege.json"), encoding="utf-8").read()
         self.assertIn("Tod von Friedrich Rieger", daten)
         self.assertNotIn("\r\n", daten)
@@ -114,6 +134,21 @@ class TestEintragen(Projekt):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("--zusammenfuehren", r.stderr)
         self.tool("eintragen.py", "buecher", "ev_esslingen_ehen_alt", e, "--zusammenfuehren")
+
+    def test_person_anlegen_und_aendern(self):
+        e = os.path.join(self.p, "arbeit", "p.json")
+        with open(e, "w", encoding="utf-8") as fh:
+            json.dump({"n": "Christian Wörner", "y": "um 1800", "st": "prob", "f": ["* um 1800 Esslingen"]}, fh)
+        r = self.tool("eintragen.py", "person", "66", e)
+        self.assertIn("hinzugefügt", r.stdout)
+        with open(e, "w", encoding="utf-8") as fh:
+            json.dump({"note": "aus dem Traueintrag der Tochter"}, fh)
+        r = self.tool("eintragen.py", "person", "66", e, check=False)
+        self.assertNotEqual(r.returncode, 0)   # Felder würden verloren gehen
+        self.tool("eintragen.py", "person", "66", e, "--zusammenfuehren")
+        p66 = personen(self.p)["personen"]["66"]
+        self.assertEqual((p66["n"], p66["note"]), ("Christian Wörner", "aus dem Traueintrag der Tochter"))
+        self.assertIn("Alles in Ordnung", self.tool("kontrolle.py").stdout)
 
     def test_unbekannter_beleg(self):
         r = self.tool("eintragen.py", "beleg", "8", "gibt_es_nicht", check=False)
@@ -301,18 +336,60 @@ class TestBilderImageMagick(_Bilder, Projekt):
 
 
 class TestWeb(Projekt):
-    def test_web_export_und_ideen(self):
-        r = self.tool("export_web.py")
+    def test_website_und_ideen(self):
+        r = self.tool("website.py")
         self.assertIn("31 Personen", r.stdout)
         self.assertNotIn("toter Link", r.stdout)
-        site = json.load(open(os.path.join(self.p, "web", "src", "data", "site.json"), encoding="utf-8"))
+        site = json.load(open(os.path.join(self.p, "arbeit", "website_daten.json"), encoding="utf-8"))
         self.assertEqual(site["people"]["friedrich-rieger-1890"]["rel"], "Urgroßvater")
         self.assertEqual(site["people"]["lena-rieger-1985"]["confession"], "")   # Lebende ohne Konfession
         self.assertEqual(site["people"]["anton-hofmann-1899"]["confession"], "römisch-katholisch")
+        w = os.path.join(self.p, "website")
+        seiten = [os.path.join(d, f) for d, _, fs in os.walk(w) for f in fs if f.endswith(".html")]
+        self.assertEqual(len(seiten), 81)
+        # Doppelklick (file://): jeder Link relativ und vorhanden, keine Modul-Skripte
+        fehlend = []
+        for s in seiten:
+            t = open(s, encoding="utf-8").read()
+            self.assertNotIn('type="module"', t)
+            for u in re.findall(r'(?:\s|:)(?:href|src)=["\']([^"\']*)["\']', t):
+                if re.match(r"^(https?:|mailto:|data:|#|$)", u):
+                    continue
+                self.assertFalse(u.startswith("/"), f"absoluter Link {u} in {s}")
+                if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(s), re.split(r"[?#]", u)[0]))):
+                    fehlend.append((s, u))
+        self.assertEqual(fehlend, [])
+        person = open(os.path.join(w, "person", "friedrich-rieger-1890", "index.html"), encoding="utf-8").read()
+        self.assertIn("Schmied", person)
+        self.assertIn('href="../../quelle/beispiel_taufe_friedrich_rieger_1890/index.html"', person)
+        index = open(os.path.join(w, "suchindex.js"), encoding="utf-8").read()
+        self.assertIn("Kienzle", index)
+        self.assertTrue(os.path.exists(os.path.join(w, "leaflet", "leaflet.js")))
+        self.assertTrue(os.path.exists(os.path.join(w, "img", "beispiel_taufe_friedrich_rieger_1890.jpg")))
+        # zweiter Lauf ersetzt die eigene Ausgabe; fremder Ordner wird nicht überschrieben
+        self.tool("website.py")
+        os.remove(os.path.join(w, ".familienchronik"))
+        r = self.tool("website.py", check=False)
+        self.assertNotEqual(r.returncode, 0)
         r = self.tool("ideen.py")
         self.assertIn("Eine Familie im selben Haus", r.stdout)
         self.assertIn("Mischehe", r.stdout)
 
+
+class TestMarkdown(unittest.TestCase):
+    def test_elemente(self):
+        sys.path.insert(0, TOOLS)
+        try:
+            import website
+        finally:
+            sys.path.pop(0)
+        h = website.markdown("## Titel\nText mit **fett**, *kursiv* und [Link](/person/x/).\n\n- eins\n- zwei\n\n"
+                             "| a | b |\n|---|---|\n| 1 | 2 |\n\n<script>x</script>")
+        for teil in ("<h2>Titel</h2>", "<strong>fett</strong>", "<em>kursiv</em>", '<a href="/person/x/">Link</a>',
+                     "<ul><li>eins</li><li>zwei</li></ul>", "<th>a</th>", "<td>2</td>", "&lt;script&gt;"):
+            self.assertIn(teil, h)
+        self.assertEqual(website.frontmatter("---\ntitle: T\nlead: 'L'\n---\nRest")[0], {"title": "T", "lead": "L"})
+        self.assertEqual(website.relativ('<a href="/person/x/">', 2), '<a href="../../person/x/index.html">')
 
 if __name__ == "__main__":
     unittest.main()

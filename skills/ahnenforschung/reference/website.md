@@ -1,43 +1,46 @@
 # Familien-Website – rein lokal, ohne Webspace
 
-Die Website ist eine statische Astro-Website in `web/`. Sie wird **auf dem eigenen Rechner** gebaut und angesehen und
-als Ordner weitergegeben (USB-Stick, ZIP, E-Mail). Es gibt bewusst **kein Deployment** (keine Vorlagen für Netlify,
-Cloudflare, Docker, Apache oder nginx) und keinen Login – wer den Ordner hat, kann alles sehen. Läuft unter Linux und Windows.
+Die Website ist ein Ordner statischer HTML-Seiten, gebaut von `tools/website.py` – **nur mit Python**, ohne Node.js,
+ohne Internet und ohne Server. Sie wird **auf dem eigenen Rechner** gebaut und angesehen und als Ordner weitergegeben
+(USB-Stick, ZIP, E-Mail). Es gibt bewusst **kein Deployment** (keine Vorlagen für Netlify, Cloudflare, Docker, Apache
+oder nginx) und keinen Login – wer den Ordner hat, kann alles sehen. Läuft unter Linux, Windows und macOS.
 
 ## Seiten
 Start (Einleitung, Zahlen, Wissenswertes, Karte, Linien, Ahnenfächer) · Geschichte · Wissenswertes · Linien und je Linie
 eine Seite · Karte (Leaflet/OpenStreetMap) · Ahnenfächer (zoombar, Suche) · Vorfahren (nach Generationen, mit Konfession) ·
 Personen (Fakten, Familie, Ahnentafel, Einträge mit Ausschnitt, Transkription und Übertragung) · Familien · Einträge (filterbar)
-· Quelle je Eintrag · Offene Fragen (+ Archivanfragen) · Rechercheprotokoll · Suche (Pagefind).
+· Quelle je Eintrag · Offene Fragen (+ Archivanfragen) · Rechercheprotokoll · Suche (über alle Seiten, ohne Server).
 
-## Befehle (im Ordner `web/`)
+## Befehle (im Projektordner)
 | Befehl | Was |
 |---|---|
-| `npm install` | einmalig (und nach Aktualisierung des Projekts) – lädt Astro, Leaflet, Pagefind |
-| `npm run daten` | Daten aus `daten/` übernehmen (`tools/export_web.py`), Bilder kopieren, tote Links melden |
-| `npm run build` | Website nach `web/dist/` bauen, Suchindex erzeugen |
-| `npm run vorschau` | `daten` + `build` + lokaler Server → http://localhost:4321 (im Hintergrund starten; beenden mit Strg+C bzw. Prozess stoppen) |
-| `npm run dev` | Entwicklungsserver mit sofortiger Aktualisierung (zum Gestalten) |
-| `npm run offline` | `daten` + eigener Build mit eingebetteten Skripten → Ordner **`website/`** im Projekt, per Doppelklick nutzbar |
+| `python3 -I tools/website.py` | Daten aus `daten/` lesen, Bilder aufbereiten, alle Seiten nach **`website/`** schreiben, tote Links melden |
+| `python3 -I tools/website.py --vorschau` | dasselbe und danach Vorschau unter http://localhost:4321 (**im Hintergrund** starten; läuft, bis man es beendet) |
+| `python3 -I tools/website_daten.py` | nur die aufbereiteten Daten nach `arbeit/website_daten.json` (Seitenadressen, zum Nachsehen) |
 
-Nach jeder Datenänderung: `npm run daten && npm run build` (oder `npm run vorschau`). `ACHTUNG: toter Link` sofort beheben.
-In Claude Desktop startet `.claude/launch.json` die Vorschau.
+Windows: `python -I -X utf8 tools/website.py …`. Nach jeder Datenänderung `website.py` erneut ausführen – eine laufende
+Vorschau zeigt dann nach dem Neuladen im Browser den neuen Stand. `ACHTUNG: toter Link` sofort beheben.
+In Claude Desktop startet `.claude/launch.json` die Vorschau (mit dem Python, mit dem das Projekt angelegt wurde).
+
+Bauen dauert auch bei Hunderten Personen nur Sekunden; Bilder (Ausschnitte, Rahmen in voller Auflösung) werden in
+`arbeit/website_bilder/` zwischengespeichert und nur bei Änderungen neu erzeugt.
 
 ## Weitergeben ohne Webspace
 1. Vorher `reference/datenschutz.md` mit dem Nutzer durchgehen.
-2. `npm run offline` → `website/` (enthält `LIESMICH.txt`).
-3. **Öffnen:** Doppelklick auf `website/index.html` (Firefox, Chrome, Edge, Safari; Linux und Windows).
-   - Alles funktioniert ohne Server: Menü, Personen, Ahnenfächer, Einträge, Bilder, Karte mit Punkten und Namen.
-   - **Nicht** ohne Server: die **Volltextsuche** (Browser sperren sie bei `file://`) und der **Kartenhintergrund**
-     (OpenStreetMap liefert Kacheln nur mit Referer – geprüft: bei `file://` antwortet der Server mit „Access blocked“).
-     Die Website zeigt dazu einen Hinweis.
-   - Mit kleinem lokalem Server geht alles: im Ordner `website/` `python -m http.server 8000` (Windows: `py -m http.server 8000`),
-     dann http://localhost:8000 öffnen. Oder `npm run vorschau` im Projekt. (Kartenkacheln brauchen Internet.)
+2. `python3 -I tools/website.py` → `website/` (enthält `LIESMICH.txt`).
+3. **Öffnen:** Doppelklick auf `website/index.html` (Firefox, Chrome, Edge, Safari; Linux, Windows, macOS).
+   - Alles funktioniert ohne Server und ohne Internet: Menü, Personen, Ahnenfächer, Einträge, Bilder, **Suche**,
+     Karte mit Punkten und Namen. (Alle Links sind relativ, Skripte sind normale `<script>`-Dateien ohne Module.)
+   - **Nur der Kartenhintergrund** braucht Internet und einen kleinen Server (OpenStreetMap liefert Kacheln nur mit
+     Referer – bei `file://` antwortet der Server mit „Access blocked“). Die Website zeigt dazu einen Hinweis.
+     Mit Server: im Ordner `website/` `python -m http.server 8000` (Windows: `py -m http.server 8000`), dann
+     http://localhost:8000 öffnen – oder `website.py --vorschau` im Projekt.
 4. **Teilen:** Ordner `website/` als ZIP packen (Windows: Rechtsklick → „Senden an → ZIP-komprimierter Ordner“, Linux:
    Dateimanager → „Komprimieren“) und per USB-Stick, E-Mail oder Cloud-Link der Familie schicken. Größe prüfen – E-Mail-Anhänge
    sind meist auf 20–25 MB begrenzt; bei vielen Bildern lieber USB-Stick. **Nur an Familie** – die Seiten enthalten
    Familiendaten und Ausschnitte aus Kirchenbüchern (Rechte der Archive; `datenschutz.md`). Versand macht der Nutzer selbst.
-5. Aktualisieren: erneut `npm run offline` (ersetzt `website/`; fremde Dateien darin werden nicht überschrieben) und neu verteilen.
+5. Aktualisieren: erneut `website.py` (ersetzt den Inhalt von `website/`; einen Ordner, der nicht von `website.py` stammt –
+   erkennbar an der Datei `.familienchronik` –, überschreibt es nicht) und neu verteilen.
 
 ## `daten/web.json`
 ```json
@@ -56,22 +59,32 @@ In Claude Desktop startet `.claude/launch.json` die Vorschau.
 - `startseite.foto` = Schlüssel eines Bildes in `ausschnitte/` (über `ausschnitt.py` aus `dokumente/` übernehmen).
 - Texte veralten nach größeren Runden – Startseite und Wissenswertes dann prüfen.
 
+## Texte in Markdown
+`geschichte.md`, `wissenswertes.md`, `rechercheprotokoll.md` und `archivanfragen.md` werden mit einem kleinen eingebauten
+Markdown umgesetzt: Überschriften `##`, Absätze, Listen `-`/`1.`, Tabellen `| a | b |`, Zitate `>`, `**fett**`, `*kursiv*`,
+Links `[Text](/person/slug/)`, Bilder `![Text](/img/schluessel.jpg)`. HTML im Text wird nicht ausgeführt, sondern als Text
+gezeigt. Links auf Seiten der Website immer mit `/…/` schreiben – `website.py` macht sie relativ.
+
 ## Ahnenfächer als Poster
 `python3 -I tools/ahnenfaecher.py arbeit/poster` → SVG und HTML (zum Drucken als PDF im Browser) und, wenn Chrome oder Edge
 vorhanden ist, PNG. Unter Linux mit Firefox: HTML öffnen und „Drucken → als PDF speichern“.
 
 ## Gestalten
-Farben und Schriften in `web/src/styles/global.css`, Seiten in `web/src/pages/`. Eigene Änderungen bleiben bei einer
-Projektaktualisierung erhalten (Drei-Wege-Zusammenführung, siehe unten).
+- Farben, Schriften, Abstände: `web/stil.css`.
+- Verhalten (Karte, Fächer, Suche, Menü, Filter): `web/skripte/*.js`; Kartenbibliothek: `web/leaflet/` (Leaflet 1.9.4, BSD-Lizenz).
+- Aufbau der Seiten: in `tools/website.py` (Python, eine Methode je Seitentyp).
+Alles in `web/` und `tools/` wird bei einer Projektaktualisierung mit der neuen Vorlage zusammengeführt (siehe unten);
+eigene Dateien, die man in `web/` dazulegt (z. B. ein Foto für die Startseite), kopiert `website.py` mit in die Website.
 
 ## Projekt aktualisieren (neue Skill-Version)
 `python3 -I SKILL_DIR/tools/neues_projekt.py <projektordner>` – Daten bleiben unberührt; `web/` und `tools/` werden mit der
 neuen Vorlage abgeglichen (unverändert → ersetzt, eigene Änderung und Vorlage gleich → belassen, sonst zeilenweise
 zusammengeführt mit `git merge-file`). Konflikte bleiben unverändert und landen als Vorschlag in `arbeit/sicherung_<datum>/`;
-nach manueller Übernahme `--erledigt <datei>`. Danach in `web/` `npm install` und `npm run daten`.
+nach manueller Übernahme `--erledigt <datei>`. Danach `python3 -I tools/website.py`.
 
 ## Probleme
-- `npm run daten` meldet „Node 22.12 oder neuer“ → Node aktualisieren (`installation.md`).
-- „Kein Python 3.9+ gefunden“ (Windows) → Python installieren, Claude Code neu starten.
-- Bilder fehlen → `kontrolle.py` (fehlende Ausschnitte), `npm run daten` erneut.
-- Suche leer in der Vorschau → `npm run build` (Pagefind läuft nach dem Astro-Build).
+- „Ordner web/ mit stil.css fehlt“ → Projekt mit `neues_projekt.py` aktualisieren.
+- „website/ enthält Dateien, die nicht von hier stammen“ → Ordner umbenennen oder leeren (vorher fragen, was darin ist).
+- „Port 4321 ist belegt“ → die Vorschau läuft schon (Browser neu laden) oder `--vorschau --port 8000`.
+- Bilder fehlen → `kontrolle.py` (fehlende Ausschnitte), `website.py` erneut.
+- Fehler in `daten/personen.json` → `python3 -I tools/stamm.py` nennt Zeile und Spalte (`daten.md`).

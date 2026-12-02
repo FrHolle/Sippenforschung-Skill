@@ -10,16 +10,18 @@ Claude, Sie bringen das Wissen über die Familie mit und entscheiden.
 auf dem eigenen Rechner (Linux oder Windows) gebaut und als Ordner per USB-Stick, ZIP oder E-Mail an die Familie
 weitergegeben; ein Doppelklick auf `index.html` genügt.
 
-**Version 0.2.0 (2. 12. 2026)** – Einrichtungsprogramm, Pillow statt ImageMagick, automatische Prüfung auf Linux, Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+**Version 0.2.0 (2. 12. 2026)** – Website in reinem Python (kein Node.js mehr), Daten als JSON, Einrichtungsprogramm,
+Pillow statt ImageMagick, automatische Prüfung auf Linux, Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
 ## Herkunft
 Dies ist ein **deutscher Fork** des Skills [rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) von
 **Jindřich Šaršon** (MIT-Lizenz, Version 0.12.1), der für tschechische Matriken entwickelt wurde. Übernommen wurden das
 Datenmodell, die Arbeitsweise (Beleg zu jeder Angabe, Rechercheprotokoll, Statuswerte, Schutz Lebender), GEDCOM-Import
-und -Export, Bildwerkzeuge, Prüfung und die Astro-Website. Alles Tschechienspezifische (ARON, Porta fontium, AHMP,
+und -Export, Bildwerkzeuge, Prüfung und der Aufbau der Website (seit 0.2.0 ohne Astro, in reinem Python). Alles Tschechienspezifische (ARON, Porta fontium, AHMP,
 eBadatelna, Zoomify-Archive, Polizeimeldebögen …) wurde entfernt; Texte, Dateinamen und Datenfelder sind deutsch.
 Fehler dieses Forks gehen nicht auf den ursprünglichen Autor zurück – bitte Rückmeldungen zum Fork nicht an ihn schicken.
-Lizenz: MIT, siehe [LICENSE](LICENSE).
+Lizenz: MIT, siehe [LICENSE](LICENSE). Mitgeliefert für die Karte: [Leaflet](https://leafletjs.com) 1.9.4
+(BSD-2-Clause, `skills/ahnenforschung/template/web/leaflet/LICENSE`).
 
 > **Bevor Sie anfangen – Haftungshinweis**
 >
@@ -46,7 +48,8 @@ Lizenz: MIT, siehe [LICENSE](LICENSE).
   berücksichtigen (Suche in beiden Kirchen).
 - Für jeden Eintrag Ausschnitt, Markierung, Transkription und Übertragung anlegen; alles prüft `kontrolle.py`.
 - Wissenswertes und eine Geschichte der Hauptlinie schreiben.
-- Eine Familien-Website bauen: lokal ansehen (`npm run vorschau`) oder als Offline-Ordner weitergeben (`npm run offline`).
+- Eine Familien-Website bauen – nur mit Python: als Ordner `website/` weitergeben (Doppelklick auf `index.html`, auch die
+  Suche geht ohne Server) oder lokal ansehen (`tools/website.py --vorschau`).
 
 **Kostenpflichtige Portale (Archion, Ancestry, MyHeritage) und FamilySearch liest nur der Nutzer im eigenen Browser.**
 Claude ruft sie nie automatisiert ab (das verbieten die Nutzungsbedingungen, und Konten werden gesperrt); Sie schicken
@@ -56,13 +59,12 @@ Bildschirmfotos der Einträge, Claude liest, schneidet aus und trägt ein.
 - **Claude Code** (Desktop-App oder Kommandozeile) und ein bezahltes Claude-Abo. Ahnenforschung ist lange Arbeit – rechnen
   Sie mit mehreren Abenden und spürbarem Verbrauch; zum Ausprobieren reicht ein kleiner Tarif.
 - **Linux oder Windows 10/11** (macOS sollte auch gehen, ist hier aber nicht Schwerpunkt).
-- **Python ≥ 3.9** mit **Pillow** (Bilder), **Node.js ≥ 22.12** (für Astro 7), **git**. Am einfachsten richtet das
+- **Python ≥ 3.9** mit **Pillow** (Bilder) und **git** – sonst nichts, auch kein Node.js. Am einfachsten richtet das
   **Einrichtungsprogramm** alles ein (Variante C unten); sonst prüft Claude, was fehlt, und hilft bei der Installation.
-  ImageMagick geht weiterhin statt Pillow, wird aber nicht mehr gebraucht.
-  - Linux (Debian/Ubuntu/Mint): `sudo apt install python3 python3-pil git`, Node 22 LTS von nodejs.org oder über `nvm`
-    (die Version aus den Paketquellen ist oft zu alt).
+  ImageMagick geht weiterhin statt Pillow, wird aber nicht gebraucht.
+  - Linux (Debian/Ubuntu/Mint): `sudo apt install python3 python3-pil git`.
   - Windows: `winget install --id Python.Python.3.12 --scope user --source winget --accept-source-agreements --accept-package-agreements`
-    (genauso `OpenJS.NodeJS.LTS`, `Git.Git`), dann `python -m pip install Pillow`, danach Claude Code neu starten.
+    (genauso `Git.Git`), dann `python -m pip install Pillow`, danach Claude Code neu starten.
     Unter Windows heißt der Python-Aufruf `python -I -X utf8` statt `python3 -I`.
 - Optional: Archion-Pass (ab 19,90 € für einen Monat, Stand 2. 12. 2026), Konten bei FamilySearch, Ancestry oder MyHeritage.
 
@@ -95,7 +97,7 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 ```
 
 ### Variante C – Einrichtungsprogramm (für Einsteiger)
-Installiert, was fehlt (Python, Pillow, Node.js, git – jeweils nach Rückfrage), kopiert den Skill nach
+Installiert, was fehlt (Python, Pillow, git – jeweils nach Rückfrage), kopiert den Skill nach
 `~/.claude/skills/ahnenforschung` und prüft am Ende alles mit `tools/umgebung.py`.
 
 - **Windows:** Repository als ZIP herunterladen („Code → Download ZIP“), entpacken und im Ordner `installieren` auf
@@ -111,8 +113,7 @@ Installiert, was fehlt (Python, Pillow, Node.js, git – jeweils nach Rückfrage
   ```bash
   curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/linux-macos.sh | bash
   ```
-  Unter Linux werden Pakete mit `sudo` über apt, dnf, pacman oder zypper installiert, Node.js 22 bei zu alten
-  Paketquellen über nvm (nur im eigenen Benutzerkonto); unter macOS über Homebrew.
+  Unter Linux werden Pakete mit `sudo` über apt, dnf, pacman oder zypper installiert, unter macOS über Homebrew.
 
 Optionen: `--nur-pruefen` / `-NurPruefen` (nichts installieren), `--ohne-programme` / `-OhneProgramme` (nur Skill
 kopieren), `--ja` / `-Ja` (keine Rückfragen). Eine schon vorhandene Fassung des Skills wird umbenannt, nicht gelöscht.
@@ -135,9 +136,10 @@ Schlesien) und startet die Vorschau. Von Hand:
 python3 -I ~/.claude/skills/ahnenforschung/tools/neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel
 ```
 ```bash
-cd ~/Ahnenforschung-Beispiel/web && npm install && npm run vorschau
+cd ~/Ahnenforschung-Beispiel && python3 -I tools/website.py --vorschau
 ```
-Dann http://localhost:4321 öffnen. Offline-Fassung zum Weitergeben: `npm run offline` → Ordner `website/`.
+Dann http://localhost:4321 öffnen. Oder ohne Server: Doppelklick auf `~/Ahnenforschung-Beispiel/website/index.html` –
+dieser Ordner ist auch die Fassung zum Weitergeben.
 
 ## Ablauf
 | Phase | Was Sie tun | Was Claude tut |
@@ -159,7 +161,7 @@ skills/ahnenforschung/
   VERSION         Versionsnummer des Skills
   reference/      installation, archive, kirchenbuecher, methodik, daten, geschichten, website, datenschutz
   tools/          Python-Werkzeuge (Ausschnitte, Rahmen, Prüfung, Karte, GEDCOM, Matricula, Bremse, Export zur Website, Fächer)
-  template/       Projektvorlage: leere Daten, Beispielfamilie, Website (Astro)
+  template/       Projektvorlage: leere Daten, Beispielfamilie, Gestaltung und Skripte der Website (web/)
 installieren/     Einrichtungsprogramm (windows.cmd/.ps1, linux-macos.sh)
 tests/            automatische Tests der Werkzeuge (python3 -m unittest)
 .github/          automatische Prüfung auf Linux, Windows und macOS (GitHub Actions)
@@ -168,7 +170,7 @@ tests/            automatische Tests der Werkzeuge (python3 -m unittest)
 
 ## Getestet
 Bei jeder Änderung prüft GitHub Actions (`.github/workflows/pruefen.yml`) automatisch auf **Linux, Windows und macOS**:
-alle Werkzeug-Tests (Bilder mit Pillow und – unter Linux – zusätzlich mit ImageMagick, Python 3.9 und 3.12), Beispielprojekt
-anlegen und prüfen, Website und Offline-Fassung bauen, Einrichtungsprogramm (ohne Programminstallation, unter Windows in
+alle Werkzeug-Tests (Bilder mit Pillow und – unter Linux – zusätzlich mit ImageMagick, Python 3.9 und 3.12; die Website
+wird gebaut und jeder Link auf eine vorhandene Datei geprüft), Beispielprojekt anlegen und prüfen, Website bauen, Einrichtungsprogramm (ohne Programminstallation, unter Windows in
 PowerShell 5.1 und 7). Nicht automatisch geprüft: die Installation über winget/apt/brew selbst, die Bedienung in Claude Code
 unter Windows und das Öffnen der Offline-Fassung im Browser – Rückmeldungen dazu sind willkommen.
