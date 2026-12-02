@@ -24,8 +24,8 @@ set -euo pipefail
 
 REPO="FrHolle/Sippenforschung-Skill"
 # Von installieren/paket.py --eintragen gesetzt (die CI prüft, dass sie zum Stand passen) – nicht von Hand ändern:
-VERSION="0.2.2"
-PAKET_SHA256="bf68375dc5df35f6cc8939cc03090ca632cf1784b43599bbaa2ad8aa39f5223b"
+VERSION="0.2.3"
+PAKET_SHA256="6c7a45a61c5fc75b6de39fd41381c32ff21548c744cf4b6288a638adc2c4e5e7"
 
 SKILLS="${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}"
 ZIEL="$SKILLS/ahnenforschung"

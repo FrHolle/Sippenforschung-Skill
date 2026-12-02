@@ -53,6 +53,10 @@ def main():
         err.append(f"Einträge mit gleichem Schlüssel: {sorted(dup)}")
     keys = set(keys)
 
+    if not P:   # frisch angelegtes Projekt: kein Fehler, sondern der nächste Schritt
+        print("Noch keine Personen – frisches Projekt. Als Nächstes Phase 1: Gespräch mit der Familie, dann die "
+              "Ausgangsperson als Person 1 eintragen (tools/eintragen.py).")
+        sys.exit(0)
     if 1 not in P:
         err.append("Person 1 fehlt (Ausgangsperson des Stammbaums)")
     for k, p in P.items():

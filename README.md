@@ -10,7 +10,8 @@ Claude, Sie bringen das Wissen über die Familie mit und entscheiden.
 auf dem eigenen Rechner (Linux oder Windows) gebaut und als Ordner per USB-Stick, ZIP oder E-Mail an die Familie
 weitergegeben; ein Doppelklick auf `index.html` genügt.
 
-**Version 0.2.1 (2. 12. 2026)** – Sicherheitskorrekturen (Links, Vorschau-Server, fremde Texte). 0.2.0: Website in reinem
+**Version 0.2.3 (2. 12. 2026)** – eigenes Projekt immer zuerst, Beispiel klar getrennt. 0.2.2: Einzeiler mit fester
+Version und Prüfsumme. 0.2.1: Sicherheitskorrekturen (Links, Vorschau-Server, fremde Texte). 0.2.0: Website in reinem
 Python (kein Node.js mehr), Daten als JSON, Einrichtungsprogramm, Pillow statt ImageMagick, automatische Prüfung auf Linux,
 Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
@@ -108,7 +109,7 @@ und prüft dessen SHA-256-Prüfsumme, die im Skript steht. Passt sie nicht, bric
 - **Windows:** Repository als ZIP herunterladen („Code → Download ZIP“), entpacken und im Ordner `installieren` auf
   **`windows.cmd` doppelklicken**. Oder in PowerShell ohne Download:
   ```powershell
-  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.2/installieren/windows.ps1 | iex
+  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.3/installieren/windows.ps1 | iex
   ```
 - **Linux und macOS:** im Repository-Ordner
   ```bash
@@ -116,7 +117,7 @@ und prüft dessen SHA-256-Prüfsumme, die im Skript steht. Passt sie nicht, bric
   ```
   oder ohne Download:
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.2/installieren/linux-macos.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.3/installieren/linux-macos.sh | bash
   ```
   Unter Linux werden Pakete mit `sudo` über apt, dnf, pacman oder zypper installiert, unter macOS über Homebrew.
 
@@ -136,16 +137,17 @@ Danach Claude Code neu starten. Bitte nur **eine** Variante nutzen (Plugin **ode
 3. **Künftig Claude Code direkt im Projektordner öffnen** (`cd ~/Ahnenforschung && claude` bzw. in der App diesen Ordner
    wählen). Claude liest, wo Sie aufgehört haben, und macht weiter.
 
-Erst einmal sehen, wie die Website aussieht? Sagen Sie: *„Zeig mir die Beispiel-Website.“* Claude legt ein Projekt mit
-der erfundenen Familie Rieger/Hofmann an (evangelisch in Württemberg, katholisch in Oberschwaben, Flüchtlinge aus
-Schlesien) und startet die Vorschau. Von Hand:
+Erst einmal sehen, wie die Website aussieht? Sagen Sie: *„Zeig mir auch die Beispiel-Website.“* Claude legt zuerst Ihr
+eigenes Projekt an und **zusätzlich** daneben ein Beispiel mit der erfundenen Familie Rieger/Hofmann (evangelisch in
+Württemberg, katholisch in Oberschwaben, Flüchtlinge aus Schlesien) und startet dessen Vorschau auf Port 4322 – so
+blockiert sie die Vorschau Ihres eigenen Projekts (4321) nicht. Im Beispielordner wird nicht geforscht. Von Hand:
 ```bash
 python3 -I ~/.claude/skills/ahnenforschung/tools/neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel
 ```
 ```bash
-cd ~/Ahnenforschung-Beispiel && python3 -I tools/website.py --vorschau
+cd ~/Ahnenforschung-Beispiel && python3 -I tools/website.py --vorschau --port 4322
 ```
-Dann http://localhost:4321 öffnen. Oder ohne Server: Doppelklick auf `~/Ahnenforschung-Beispiel/website/index.html` –
+Dann http://localhost:4322 öffnen (mit Strg+C beenden). Oder ohne Server: Doppelklick auf `~/Ahnenforschung-Beispiel/website/index.html` –
 dieser Ordner ist auch die Fassung zum Weitergeben.
 
 ## Ablauf

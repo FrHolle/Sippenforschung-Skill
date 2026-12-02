@@ -1,5 +1,20 @@
 # Änderungen
 
+## 0.2.3 – 2. 12. 2026
+
+### Behoben – „Ich sehe nur die Beispielfamilie“
+- **Eigenes Projekt immer zuerst:** `reference/installation.md` und `SKILL.md` legen fest, dass Claude zuerst das
+  eigene Projekt anlegt (im Arbeitsordner, wenn er dafür gedacht ist) – auch wenn als Erstes nach der Website gefragt
+  wird. Das Beispiel kommt nur zusätzlich; danach geht es ohne erneute Rückfrage im eigenen Projekt weiter. Vorher
+  legte Claude bei „zeig mir die Website“ nur das Beispiel an, und das eigene Projekt entstand nie.
+- **Beispiel blockiert die eigene Vorschau nicht mehr:** `neues_projekt.py --beispiel` richtet die Vorschau auf
+  Port 4322 ein (eigenes Projekt weiter 4321). Ist ein Port belegt, nennt `website.py --vorschau` den Titel der
+  Website, die dort schon läuft.
+- **Beispiel klar gekennzeichnet:** eigenes `CLAUDE.md` („nur zum Anschauen, hier nicht forschen“), sichtbarer Hinweis
+  in `STAND.md` und auf der Startseite der Beispiel-Website.
+- `kontrolle.py` meldet in einem frischen Projekt ohne Personen keinen Fehler mehr, sondern den nächsten Schritt.
+- Titelbeispiel in `installation.md` heißt jetzt „Familienchronik <Familienname>“ statt „Familienchronik Rieger“.
+
 ## 0.2.2 – 2. 12. 2026
 
 ### Sicherheit (Einrichtungsprogramm)

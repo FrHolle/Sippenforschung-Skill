@@ -785,8 +785,23 @@ def baue():
     return s
 
 
+def belegt_von(port):
+    """Titel der Website, die schon auf dem Port läuft (z. B. die Vorschau des Beispiels) – als Text für die Meldung."""
+    import urllib.request
+    try:
+        ohne_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with ohne_proxy.open(f"http://127.0.0.1:{port}/", timeout=2) as r:
+            m = re.search(rb"<title>(.*?)</title>", r.read(200000), re.S | re.I)
+    except Exception:   # kein Webserver, keine Antwort – dann ohne Titel melden
+        return ""
+    if not m:
+        return ""
+    titel = html.unescape(m.group(1).decode("utf-8", "replace")).strip()
+    return f" Dort läuft schon eine Website: „{titel}“ (vielleicht die Vorschau eines anderen Projekts, z. B. des Beispiels)."
+
+
 def vorschau(port):
-    import functools, http.server, socketserver
+    import functools, http.server, socket
 
     class Leise(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -828,12 +843,23 @@ def vorschau(port):
                 return
             super().send_error(code, message, explain)
 
-    socketserver.TCPServer.allow_reuse_address = True
+    class Server(http.server.ThreadingHTTPServer):
+        # Linux/macOS: SO_REUSEADDR, damit ein Neustart gleich nach dem Beenden geht (TIME_WAIT). Unter Windows
+        # bedeutet SO_REUSEADDR dagegen, dass ein zweiter Server denselben Port belegen darf – zwei Vorschauen liefen
+        # dann unbemerkt nebeneinander. Dort deshalb exklusiv belegen; ein belegter Port führt zur Meldung unten.
+        allow_reuse_address = os.name != "nt"
+
+        def server_bind(self):
+            if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
     handler = functools.partial(Leise, directory=AUSGABE)
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+        server = Server(("127.0.0.1", port), handler)
     except OSError as e:
-        sys.exit(f"FEHLER: Port {port} ist belegt ({e}) – läuft die Vorschau schon? Sonst: --port 8000")
+        sys.exit(f"FEHLER: Port {port} ist belegt ({e}).{belegt_von(port)} Diese Vorschau zuerst beenden "
+                 f"(oder: --port 8000) – sonst zeigt http://localhost:{port}/ weiter die andere Website.")
     print(f"Vorschau: http://localhost:{port}/  (beenden mit Strg+C; nach Datenänderungen website.py erneut ausführen, "
           "die Vorschau zeigt dann den neuen Stand)", flush=True)
     try:

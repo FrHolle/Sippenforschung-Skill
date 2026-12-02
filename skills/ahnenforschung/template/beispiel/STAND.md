@@ -1,6 +1,6 @@
 # Stand des Stammbaums und Arbeitsregeln
 
-<!-- BEISPIEL – erfundene Familie Rieger/Hofmann. -->
+**BEISPIEL – erfundene Familie Rieger/Hofmann, nur zum Anschauen. Hier nicht weiterforschen (siehe `CLAUDE.md`).**
 
 ## Für wen
 - Ausgangsperson: Lena Rieger, * 1985 Esslingen am Neckar (Beispiel)

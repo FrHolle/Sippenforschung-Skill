@@ -85,6 +85,8 @@ nach manueller Übernahme `--erledigt <datei>`. Danach `python3 -I tools/website
 ## Probleme
 - „Ordner web/ mit stil.css fehlt“ → Projekt mit `neues_projekt.py` aktualisieren.
 - „website/ enthält Dateien, die nicht von hier stammen“ → Ordner umbenennen oder leeren (vorher fragen, was darin ist).
-- „Port 4321 ist belegt“ → die Vorschau läuft schon (Browser neu laden) oder `--vorschau --port 8000`.
+- „Port 4321 ist belegt“ → die Meldung nennt den Titel der Website, die dort läuft. Ist es dieses Projekt: Browser neu
+  laden. Ist es ein anderes (etwa das Beispiel): jene Vorschau beenden, sonst zeigt localhost:4321 die falsche Familie;
+  notfalls `--vorschau --port 8000`.
 - Bilder fehlen → `kontrolle.py` (fehlende Ausschnitte), `website.py` erneut.
 - Fehler in `daten/personen.json` → `python3 -I tools/stamm.py` nennt Zeile und Spalte (`daten.md`).
