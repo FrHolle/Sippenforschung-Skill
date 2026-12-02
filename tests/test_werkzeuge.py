@@ -152,7 +152,13 @@ class TestEigenesProjektUndBeispiel(Projekt):
                     break
                 except OSError:
                     time.sleep(0.25)
-            r = self.tool("website.py", "--vorschau", "--port", str(port), check=False)   # zweite Vorschau, gleicher Port
+            # zweite Vorschau, gleicher Port – mit Zeitlimit: startet sie doch (Windows: SO_REUSEADDR), soll der Test
+            # scheitern statt ewig zu warten
+            try:
+                r = subprocess.run(PY + [os.path.join(self.p, "tools", "website.py"), "--vorschau", "--port", str(port)],
+                                   cwd=self.p, capture_output=True, text=True, encoding="utf-8", timeout=60)
+            except subprocess.TimeoutExpired:
+                self.fail("zweite Vorschau auf belegtem Port ist gestartet statt abzubrechen")
             self.assertNotEqual(r.returncode, 0)
             self.assertIn("ist belegt", r.stderr)
             self.assertIn("Rieger", r.stderr)   # Titel der Beispiel-Website

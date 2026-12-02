@@ -801,7 +801,7 @@ def belegt_von(port):
 
 
 def vorschau(port):
-    import functools, http.server, socketserver
+    import functools, http.server, socket
 
     class Leise(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
@@ -843,10 +843,20 @@ def vorschau(port):
                 return
             super().send_error(code, message, explain)
 
-    socketserver.TCPServer.allow_reuse_address = True
+    class Server(http.server.ThreadingHTTPServer):
+        # Linux/macOS: SO_REUSEADDR, damit ein Neustart gleich nach dem Beenden geht (TIME_WAIT). Unter Windows
+        # bedeutet SO_REUSEADDR dagegen, dass ein zweiter Server denselben Port belegen darf – zwei Vorschauen liefen
+        # dann unbemerkt nebeneinander. Dort deshalb exklusiv belegen; ein belegter Port führt zur Meldung unten.
+        allow_reuse_address = os.name != "nt"
+
+        def server_bind(self):
+            if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+                self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            super().server_bind()
+
     handler = functools.partial(Leise, directory=AUSGABE)
     try:
-        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+        server = Server(("127.0.0.1", port), handler)
     except OSError as e:
         sys.exit(f"FEHLER: Port {port} ist belegt ({e}).{belegt_von(port)} Diese Vorschau zuerst beenden "
                  f"(oder: --port 8000) – sonst zeigt http://localhost:{port}/ weiter die andere Website.")

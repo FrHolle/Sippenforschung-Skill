@@ -27,7 +27,7 @@ $ErrorActionPreference = "Continue"
 $Repo = "FrHolle/Sippenforschung-Skill"
 # Von installieren/paket.py --eintragen gesetzt (die CI prüft, dass sie zum Stand passen) – nicht von Hand ändern:
 $Version = "0.2.3"
-$PaketSha256 = "3359b71c8334250a0980b191962c53cbe0e2b8f244148f9437c8c074f76ca095"
+$PaketSha256 = "bdd1096d34401478dbae29bd8420b9961fbb1fbaf018676890283d27b44c30f5"
 $Ziel = Join-Path $SkillsOrdner "ahnenforschung"
 $Sicherung = Join-Path (Split-Path $SkillsOrdner -Parent) "skill-sicherungen"   # neben dem Skill-Ordner, nicht darin
 $Behalten = 3
