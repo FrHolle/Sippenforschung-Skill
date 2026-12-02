@@ -2,7 +2,8 @@
 #
 # Am einfachsten: Doppelklick auf installieren\windows.cmd
 # In PowerShell:  powershell -ExecutionPolicy Bypass -File installieren\windows.ps1
-# Ohne Download:  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/windows.ps1 | iex
+# Ohne Download (feste Version, siehe README):
+#   irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v<version>/installieren/windows.ps1 | iex
 #
 # Optionen: -Ja (alle Fragen mit Ja), -NurPruefen, -OhneProgramme (nur Skill kopieren), -SkillsOrdner <Pfad>
 #
@@ -10,7 +11,10 @@
 #   1. Python 3.12 (nur für Ihr Benutzerkonto) und Git über winget – mehr braucht der Skill nicht,
 #      auch die Familien-Website baut er mit Python allein
 #   2. Pillow (Bildbibliothek) mit pip – ImageMagick wird nicht mehr gebraucht
-#   3. Skill nach %USERPROFILE%\.claude\skills\ahnenforschung kopieren (vorhandene Fassung wird umbenannt)
+#   3. Skill nach %USERPROFILE%\.claude\skills\ahnenforschung kopieren. Ohne Repository daneben wird genau das
+#      Release-Paket der unten eingetragenen Version geladen und seine SHA-256-Prüfsumme geprüft – passt sie nicht,
+#      bricht das Programm ab, ohne etwas zu ändern. Eine vorhandene Fassung wird nach .claude\skill-sicherungen\
+#      verschoben (die letzten 3 bleiben), nicht in den Skill-Ordner – dort lüde Claude Code sie als zweiten Skill.
 #   4. Prüfung mit tools\umgebung.py
 param(
     [switch]$Ja,
@@ -21,8 +25,12 @@ param(
 # Nicht "Stop": Windows PowerShell 5.1 würde sonst jede stderr-Zeile eines Programms (2>$null) als Abbruch werten
 $ErrorActionPreference = "Continue"
 $Repo = "FrHolle/Sippenforschung-Skill"
-$Zweig = "main"
+# Von installieren/paket.py --eintragen gesetzt (die CI prüft, dass sie zum Stand passen) – nicht von Hand ändern:
+$Version = "0.2.2"
+$PaketSha256 = "461403c4386f37ec076d381db4aa457b95f15ffedaacd6c154ae8766de09017f"
 $Ziel = Join-Path $SkillsOrdner "ahnenforschung"
+$Sicherung = Join-Path (Split-Path $SkillsOrdner -Parent) "skill-sicherungen"   # neben dem Skill-Ordner, nicht darin
+$Behalten = 3
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
 
 function Titel($t) { Write-Host ""; Write-Host $t -ForegroundColor Cyan }
@@ -117,23 +125,49 @@ if (-not $NurPruefen) {
     Titel "3. Skill nach $Ziel kopieren"
     $tmp = $null
     if (-not $Quelle) {
-        Write-Host "Lade den Skill von github.com/$Repo …"
         $tmp = Join-Path ([IO.Path]::GetTempPath()) ("ahnenforschung_" + [guid]::NewGuid().ToString("N"))
         New-Item -ItemType Directory -Force $tmp | Out-Null
-        $zip = Join-Path $tmp "skill.zip"
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing "https://github.com/$Repo/archive/refs/heads/$Zweig.zip" -OutFile $zip -ErrorAction Stop
+        $zip = Join-Path $tmp "ahnenforschung-$Version.zip"
+        if ($env:AHNEN_PAKET) {   # nur für Tests: lokale Datei statt Download
+            Copy-Item $env:AHNEN_PAKET $zip -ErrorAction Stop
+        } else {
+            $url = "https://github.com/$Repo/releases/download/v$Version/ahnenforschung-$Version.zip"
+            Write-Host "Lade Version ${Version}: $url"
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            try { Invoke-WebRequest -UseBasicParsing $url -OutFile $zip -ErrorAction Stop }
+            catch { Warnung "Download fehlgeschlagen: $($_.Exception.Message)"; Remove-Item -Recurse -Force $tmp; exit 1 }
+        }
+        $summe = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
+        if ($summe -ne $PaketSha256) {
+            Warnung "Prüfsumme passt nicht – das Paket ist nicht das erwartete. Nichts installiert."
+            Write-Host "  erwartet: $PaketSha256"
+            Write-Host "  erhalten: $summe"
+            Remove-Item -Recurse -Force $tmp
+            exit 1
+        }
+        Write-Host "Prüfsumme in Ordnung (SHA-256 $($summe.Substring(0, 16))…)."
         Expand-Archive $zip -DestinationPath $tmp -ErrorAction Stop
-        $Quelle = (Get-ChildItem $tmp -Directory | ForEach-Object { Join-Path $_.FullName "skills\ahnenforschung" } |
-            Where-Object { Test-Path (Join-Path $_ "SKILL.md") } | Select-Object -First 1)
-        if (-not $Quelle) { Warnung "Download enthielt keinen Skill."; exit 1 }
+        $Quelle = Join-Path $tmp "ahnenforschung"
+        if (-not (Test-Path (Join-Path $Quelle "SKILL.md"))) { Warnung "Paket enthält keinen Skill."; exit 1 }
+    } else {
+        Write-Host "Quelle: $Quelle (Repository neben diesem Programm)"
     }
     New-Item -ItemType Directory -Force $SkillsOrdner | Out-Null
+    New-Item -ItemType Directory -Force $Sicherung | Out-Null
+    $stempel = Get-Date -Format "yyyyMMdd-HHmmss"
     if (Test-Path $Ziel) {
-        $alt = "$Ziel.alt-" + (Get-Date -Format "yyyyMMdd-HHmmss")
+        $alt = Join-Path $Sicherung "ahnenforschung-$stempel"
         Move-Item $Ziel $alt -ErrorAction Stop
-        Write-Host "Vorhandene Fassung umbenannt in: $alt (kann gelöscht werden, wenn alles läuft)"
+        Write-Host "Vorhandene Fassung gesichert: $alt"
     }
+    # Reste älterer Einrichtungsprogramme (ahnenforschung.alt-*) lud Claude Code als zweiten Skill
+    Get-ChildItem $SkillsOrdner -Directory -Filter "ahnenforschung.alt-*" -ErrorAction SilentlyContinue | ForEach-Object {
+        $neu = Join-Path $Sicherung ("ahnenforschung-" + $_.Name.Substring("ahnenforschung.alt-".Length))
+        Move-Item $_.FullName $neu -ErrorAction Stop
+        Write-Host "Alte Sicherung aus dem Skill-Ordner verschoben: $neu"
+    }
+    Get-ChildItem $Sicherung -Directory -Filter "ahnenforschung-*" | Sort-Object Name -Descending |
+        Select-Object -Skip $Behalten | ForEach-Object { Remove-Item -Recurse -Force $_.FullName }
     Copy-Item -Recurse $Quelle $Ziel -ErrorAction Stop
     if ($tmp) { Remove-Item -Recurse -Force $tmp }
     $v = Get-Content (Join-Path $Ziel "VERSION") -ErrorAction SilentlyContinue

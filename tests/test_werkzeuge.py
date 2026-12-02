@@ -447,5 +447,29 @@ class TestWebsiteSicherheit(Projekt):
             proc.terminate()
             proc.wait(10)
 
+
+@unittest.skipIf(os.name == "nt" or not shutil.which("git") or not os.path.isdir(os.path.join(REPO, ".git")),
+                 "nur in einem git-Checkout unter Linux/macOS")
+class TestPaket(unittest.TestCase):
+    def test_pruefsummen_der_einrichtungsprogramme(self):
+        """Ändert sich der Skill, müssen Version und Prüfsummen neu eingetragen werden (installieren/paket.py --eintragen)."""
+        r = subprocess.run([sys.executable, "-I", os.path.join(REPO, "installieren", "paket.py"), "--pruefen"],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_paket_ist_reproduzierbar(self):
+        d = tempfile.mkdtemp(prefix="ahnen_paket_")
+        try:
+            for z in ("a", "b"):
+                subprocess.run([sys.executable, "-I", os.path.join(REPO, "installieren", "paket.py"), "--ziel",
+                                os.path.join(d, z)], check=True, capture_output=True)
+            a, b = (open(os.path.join(d, z, "SHA256SUMS"), encoding="utf-8").read() for z in ("a", "b"))
+            self.assertEqual(a, b)
+            with zipfile.ZipFile(next(os.path.join(d, "a", f) for f in os.listdir(os.path.join(d, "a")) if f.endswith(".zip"))) as zf:
+                self.assertIn("ahnenforschung/SKILL.md", zf.namelist())
+                self.assertFalse(any("__pycache__" in n for n in zf.namelist()))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
 if __name__ == "__main__":
     unittest.main()
