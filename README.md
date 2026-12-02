@@ -10,8 +10,9 @@ Claude, Sie bringen das Wissen über die Familie mit und entscheiden.
 auf dem eigenen Rechner (Linux oder Windows) gebaut und als Ordner per USB-Stick, ZIP oder E-Mail an die Familie
 weitergegeben; ein Doppelklick auf `index.html` genügt.
 
-**Version 0.2.0 (2. 12. 2026)** – Website in reinem Python (kein Node.js mehr), Daten als JSON, Einrichtungsprogramm,
-Pillow statt ImageMagick, automatische Prüfung auf Linux, Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+**Version 0.2.1 (2. 12. 2026)** – Sicherheitskorrekturen (Links, Vorschau-Server, fremde Texte). 0.2.0: Website in reinem
+Python (kein Node.js mehr), Daten als JSON, Einrichtungsprogramm, Pillow statt ImageMagick, automatische Prüfung auf Linux,
+Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
 ## Herkunft
 Dies ist ein **deutscher Fork** des Skills [rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) von

@@ -36,11 +36,40 @@ def e(v):
 
 # ------------------------------------------------------------------ Markdown (das Nötige für Geschichte, Notizen, Protokoll)
 
+SICHERE_SCHEMATA = ("http:", "https:", "mailto:")
+
+
+def sichere_url(url):
+    """Nur Links, die keinen Code ausführen: http(s), mailto, Seiten der Website (/…, #…) und relative Pfade.
+    javascript:, data:, vbscript:, file: usw. → "" (Link entfällt). Prüft das, was der Browser sieht: Entitäten
+    aufgelöst, Steuerzeichen und Leerraum entfernt (Browser ignorieren sie in „java\tscript:“)."""
+    u = html.unescape(str(url or "")).strip()
+    roh = re.sub(r"[\x00-\x20\x7f]", "", u).lower()
+    if not roh:
+        return ""
+    if roh.startswith("/"):
+        return "" if roh.startswith("//") or roh.startswith("/\\") else u   # //host = fremder Rechner
+    if roh.startswith("#"):
+        return u
+    schema = re.match(r"^([a-z][a-z0-9+.\-]*):", roh)
+    if schema:
+        return u if schema.group(0) in SICHERE_SCHEMATA else ""
+    return "" if "\\" in roh else u   # relativer Pfad ohne Schema
+
+
 def _inline(t):
     t = e(t)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
-    t = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img src="\2" alt="\1">', t)
-    t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', t)
+
+    def bild(m):
+        u = sichere_url(m.group(2))
+        return f'<img src="{e(u)}" alt="{m.group(1)}">' if u else m.group(1)
+
+    def link(m):
+        u = sichere_url(m.group(2))
+        return f'<a href="{e(u)}">{m.group(1)}</a>' if u else m.group(1)
+    t = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", bild, t)
+    t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, t)
     t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
     t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
     t = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"<em>\1</em>", t)
@@ -225,7 +254,7 @@ class Site:
                     f'<img src="/img/{e(r["key"])}.jpg" alt="Ausschnitt des Eintrags: {e(r["title"])}" loading="lazy">'
                     f'{self.hl(r)}</span></a>')
         links = (f'<a href="/quellen/{e(r["key"])}.jpg" target="_blank" rel="noopener">Volle Auflösung</a>' if r["full"] else "") + \
-                (f'<a href="{e(r["url"])}" target="_blank" rel="noopener">Bild bei {e(r["portal"])}</a>' if r["url"] else "")
+                (f'<a href="{e(sichere_url(r["url"]))}" target="_blank" rel="noopener">Bild bei {e(r["portal"])}</a>' if sichere_url(r["url"]) else "")
         return (f'<article class="rec"><div><div class="meta">{meta}</div>'
                 f'<div class="title"><a href="/quelle/{e(r["key"])}/">{e(r["title"])}</a></div>'
                 f'<div class="small">{e(r["summary"])}</div>{betrifft}</div>{scan}{self.transkript(r, offen)}'
@@ -655,7 +684,7 @@ class Site:
              f'<tr><th>Buch</th><td>{e(r["volume"])}</td></tr>'
              + (f'<tr><th>Konfession</th><td>{e(r["confession"])}</td></tr>' if r["confession"] else "")
              + f'<tr><th>Bild</th><td>{e(r["scan"])}'
-             + (f' – <a href="{e(r["url"])}" target="_blank" rel="noopener">bei {e(r["portal"])} öffnen</a>' if r["url"] else "") + "</td></tr>"
+             + (f' – <a href="{e(sichere_url(r["url"]))}" target="_blank" rel="noopener">bei {e(r["portal"])} öffnen</a>' if sichere_url(r["url"]) else "") + "</td></tr>"
              + (f'<tr><th>Betrifft</th><td>{self.links(r["people"])}</td></tr>' if r["people"] else "")
              + "</tbody></table></div>"]
         if r["img"]:
@@ -762,6 +791,32 @@ def vorschau(port):
     class Leise(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def host_erlaubt(self):
+            """Nur Anfragen an localhost/127.0.0.1 beantworten. Sonst könnte eine fremde Webseite, die man während der
+            Vorschau besucht, über DNS-Rebinding (ihr Name zeigt plötzlich auf 127.0.0.1) die Familiendaten lesen."""
+            host = (self.headers.get("Host") or "").strip().lower()
+            name = host.rsplit(":", 1)[0] if not host.endswith("]") else host
+            if name in ("localhost", "127.0.0.1", "[::1]"):
+                return True
+            self.send_response(403)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write("Nur über http://localhost erreichbar.\n".encode("utf-8"))
+            return False
+
+        def do_GET(self):
+            if self.host_erlaubt():
+                super().do_GET()
+
+        def do_HEAD(self):
+            if self.host_erlaubt():
+                super().do_HEAD()
+
+        def end_headers(self):
+            self.send_header("X-Content-Type-Options", "nosniff")   # keinen Referrer-Schutz: OSM-Kacheln brauchen den Referer
+            super().end_headers()
 
         def send_error(self, code, message=None, explain=None):
             if code == 404 and os.path.exists(os.path.join(AUSGABE, "404.html")):
