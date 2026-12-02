@@ -19,7 +19,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.12"]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04       # ubuntu-latest (26.04) hat kein Python 3.9 mehr
             python: "3.9"          # kleinste unterstützte Version
     steps:
       - uses: actions/checkout@v4
