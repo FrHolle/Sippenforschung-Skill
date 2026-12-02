@@ -124,29 +124,19 @@ def placeholder(p):
     return p["n"].startswith(PLATZHALTER) or p["n"] in ("", "?")
 
 
-def magick_bin():   # ImageMagick 7 (magick), sonst 6 (convert) – aber nicht unter Windows, dort ist convert.exe ein anderes Programm
-    return shutil.which("magick") or (os.name != "nt" and shutil.which("convert")) or None
-
-
-def size(path):
-    w, h = subprocess.run([magick_bin(), path + "[0]", "-format", "%w %h", "info:"],
-                          capture_output=True, text=True, check=True).stdout.split()
-    return int(w), int(h)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bild  # noqa: E402 – Pillow oder ImageMagick
 
 
 def draw_boxes(src, dst, boxes, small):
     """Kopie des Ausschnitts in voller Auflösung mit eingezeichneten Rahmen (wenn das Seitenverhältnis zum
     Web-Ausschnitt passt, auf dem die Rahmen gemessen wurden). False → ohne Rahmen kopieren."""
-    if not os.path.exists(small) or not magick_bin():
+    if not os.path.exists(small) or not bild.backend():
         return False
-    (W, H), (w, h) = size(src), size(small)
+    (W, H), (w, h) = bild.groesse(src), bild.groesse(small)
     if abs(W / H - w / h) > 0.015 * (w / h):
         return False
-    sw = max(4, round(W / 450))
-    cmd = [magick_bin(), src, "-fill", "none", "-stroke", "#d7302a", "-strokewidth", str(sw)]
-    for x0, y0, x1, y1 in boxes:
-        cmd += ["-draw", f"rectangle {x0 * W:.0f},{y0 * H:.0f},{x1 * W:.0f},{y1 * H:.0f}"]
-    subprocess.run(cmd + ["-quality", "90", dst], check=True)
+    bild.rahmen(src, dst, boxes, max(4, round(W / 450)))
     return True
 
 

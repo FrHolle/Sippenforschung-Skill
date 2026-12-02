@@ -41,6 +41,10 @@ GESPERRT = {                               # Ende des Hostnamens: Meldung
     "ancestry.de": "Ancestry nur im Browser lesen; keine Skripte (Kontosperre).",
     "myheritage.com": "MyHeritage nur im Browser lesen; keine Skripte (Kontosperre).",
     "myheritage.de": "MyHeritage nur im Browser lesen; keine Skripte (Kontosperre).",
+    **{d: "Ancestry nur im Browser lesen; keine Skripte (Kontosperre)."
+       for d in ("ancestry.co.uk", "ancestry.ca", "ancestry.com.au", "ancestry.fr", "ancestry.it", "ancestry.se")},
+    **{d: "MyHeritage nur im Browser lesen; keine Skripte (Kontosperre)."
+       for d in ("myheritage.at", "myheritage.ch", "myheritage.nl")},
     "geni.com": "Geni nur im Browser lesen; keine Skripte (Kontosperre).",
 }
 FREI = ("localhost", "127.0.0.1", "::1", "github.com", "githubusercontent.com", "npmjs.org", "npmjs.com")

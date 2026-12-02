@@ -24,7 +24,7 @@ im Register“) aus der ganzen Doppelseite nicht verlassen. Verzierte Großbuchs
 Namen anders ein als erwartet.
 Große Karten werden auf mehrere Bilder verteilt (15 Ausschnitte untereinander, 6 nebeneinander).
 """
-import glob, os, re, shutil, subprocess, sys, tempfile
+import os, re, shutil, sys, tempfile
 for _s in (sys.stdout, sys.stderr):   # UTF-8-Ausgabe auch unter Windows ohne -X utf8
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace")
@@ -37,54 +37,13 @@ JE_BILD = 15       # Ausschnitte untereinander pro Ausgabebild (mehr liest Claud
 NEBEN = 6          # Ausschnitte nebeneinander pro Ausgabebild
 
 
-def magick():
-    m = (shutil.which("magick") or next(iter(sorted(glob.glob(r"C:\Program Files\ImageMagick*\magick.exe"))), None)
-         or (os.name != "nt" and shutil.which("convert")))   # ImageMagick 6 ohne magick; unter Windows ist convert.exe ein anderes Programm
-    if not m:
-        sys.exit("ImageMagick fehlt (Befehl magick). Bitte installieren (Linux: sudo apt install imagemagick, "
-                 "Windows: winget install ImageMagick.ImageMagick, danach Claude Code neu starten) und erneut ausführen.")
-    return m
+sys.path.insert(0, TOOLS)
+import bild  # noqa: E402 – Pillow oder ImageMagick
 
 
-def schrift():
-    """Schriftdatei für die Bildnummern; None = Beschriftung ohne Schrift nicht möglich."""
-    for muster in (r"C:\Windows\Fonts\arial.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                   "/usr/share/fonts/**/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf",
-                   "/Library/Fonts/Arial.ttf", "/usr/share/fonts/**/*.ttf"):
-        f = next(iter(sorted(glob.glob(muster, recursive=True))), None)
-        if f:
-            return f
-    return None
-
-
-SCHRIFT = schrift()
-
-
-def beschrifte(M, src, n, ausschnitt, nebeneinander, out):
+def beschrifte(src, n, ausschnitt, nebeneinander, out):
     """Schneidet aus und schreibt die Bildnummer dazu: untereinander links, nebeneinander oben."""
-    args = [M, src + "[0]"]
-    if ausschnitt:
-        r = subprocess.run([M, src + "[0]", "-format", "%w %h", "info:"], capture_output=True, text=True)
-        try:
-            W, H = map(int, r.stdout.split())
-        except ValueError:
-            print(f"  {src}: kein Bild", file=sys.stderr)
-            return False
-        x0, y0, x1, y1 = ausschnitt
-        args += ["-crop", f"{round((x1 - x0) * W)}x{round((y1 - y0) * H)}+{round(x0 * W)}+{round(y0 * H)}", "+repage"]
-    args += ["-resize", "1600x>", "-background", "white", "-fill", "#B00000", "-pointsize", "40"]
-    args += ["-font", SCHRIFT] if SCHRIFT else []
-    if not SCHRIFT:
-        args += ["-gravity", "West", "-splice", "8x0"]
-    elif nebeneinander:
-        args += ["-gravity", "North", "-splice", "0x56", "-annotate", "+0+6", f"Bild {n}"]
-    else:
-        args += ["-gravity", "West", "-splice", "190x0", "-annotate", "+12+0", f"Bild {n}"]
-    args += ["-bordercolor", "#888", "-border", "2", out]
-    r = subprocess.run(args, capture_output=True, text=True)
-    if r.returncode:
-        print(f"  Bild {n}: ImageMagick fehlgeschlagen ({(r.stderr.strip().splitlines() or ['?'])[-1]})", file=sys.stderr)
-    return r.returncode == 0
+    return bild.beschrifte(src, out, ausschnitt, f"Bild {n}", "oben" if nebeneinander else "links")
 
 
 def spaltengrenzen(text):
@@ -103,13 +62,12 @@ def spaltengrenzen(text):
     return [0.0] + h + [1.0]
 
 
-def zerschneide(M, src, n, ausschnitt, grenzen, wurzel):
+def zerschneide(src, n, ausschnitt, grenzen, wurzel):
     """Schneidet das Bild (vorher ggf. den Ausschnitt) in senkrechte Streifen in voller Auflösung, lange Streifen in
     überlappende Teile. Gibt [(datei, beschriftung)] zurück."""
-    r = subprocess.run([M, src + "[0]", "-format", "%w %h", "info:"], capture_output=True, text=True)
     try:
-        W, H = map(int, r.stdout.split())
-    except ValueError:
+        W, H = bild.groesse(src)
+    except Exception:
         print(f"  {src}: kein Bild", file=sys.stderr)
         return []
     x0, y0, x1, y1 = ausschnitt or (0, 0, 1, 1)
@@ -124,15 +82,7 @@ def zerschneide(M, src, n, ausschnitt, grenzen, wurzel):
             top = min(d * (hoehe - UEBERLAPPUNG), max(0, h - hoehe))
             text = f"Bild {n} · Spalte {k + 1}/{len(grenzen) - 1}" + (f" · Teil {d + 1}/{anzahl}" if anzahl > 1 else "")
             ziel = f"{wurzel}_b{n}_s{k + 1}" + (f"_{d + 1}" if anzahl > 1 else "") + ".jpg"
-            args = [M, src + "[0]", "-crop", f"{b - a}x{min(hoehe, h)}+{ox + a}+{oy + top}", "+repage",
-                    "-background", "white", "-fill", "#B00000", "-pointsize", "32"]
-            if SCHRIFT:
-                args += ["-font", SCHRIFT, "-gravity", "North", "-splice", "0x48", "-annotate", "+0+6", text]
-            args += ["-quality", "92", ziel]
-            r = subprocess.run(args, capture_output=True, text=True)
-            if r.returncode:
-                print(f"  {text}: ImageMagick fehlgeschlagen ({(r.stderr.strip().splitlines() or ['?'])[-1]})", file=sys.stderr)
-            else:
+            if bild.streifen(src, ziel, (ox + a, oy + top, b - a, min(hoehe, h)), text):
                 ergebnis.append((ziel, text))
     return ergebnis
 
@@ -166,7 +116,7 @@ def main(a):
             i += 1
     if not bilder:
         sys.exit(__doc__)
-    M = magick()
+    bild.brauche()
     name = re.sub(r"[^A-Za-z0-9-]", "", os.path.splitext(os.path.basename(bilder[0]))[0])[:30] or "bilder"
     if spalten:
         if len(bilder) > 4:
@@ -175,7 +125,7 @@ def main(a):
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         alle = []
         for j, f in enumerate(bilder):
-            alle += zerschneide(M, f, nummer(f, j), ausschnitt, spalten, os.path.splitext(out)[0])
+            alle += zerschneide(f, nummer(f, j), ausschnitt, spalten, os.path.splitext(out)[0])
         if not alle:
             sys.exit("kein Streifen entstanden")
         for ziel, text in alle:
@@ -189,7 +139,7 @@ def main(a):
         for j, f in enumerate(bilder):
             n = nummer(f, j)
             p = os.path.join(tmp, f"t{j:04d}.png")
-            if beschrifte(M, f, n, ausschnitt, nebeneinander, p):
+            if beschrifte(f, n, ausschnitt, nebeneinander, p):
                 teile.append(p)
                 nummern.append(n)
         if not teile:
@@ -201,7 +151,7 @@ def main(a):
         wurzel, endung = os.path.splitext(out)
         for k, (g, ns) in enumerate(gruppen):
             ziel = out if len(gruppen) == 1 else f"{wurzel}_{k + 1}{endung or '.jpg'}"
-            subprocess.run([M, *g, "-background", "white", "+append" if nebeneinander else "-append", "-quality", "85", ziel], check=True)
+            bild.zusammensetzen(g, ziel, nebeneinander)
             print(ziel, "– Bilder", ", ".join(map(str, ns)))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

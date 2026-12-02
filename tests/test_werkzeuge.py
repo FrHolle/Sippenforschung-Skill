@@ -12,6 +12,11 @@ TOOLS = os.path.join(SKILL, "tools")
 PY = [sys.executable, "-I", "-X", "utf8"]
 warnings.simplefilter("ignore", ResourceWarning)   # kurze open().read() in Tests
 MAGICK = shutil.which("magick") or (os.name != "nt" and shutil.which("convert"))
+try:
+    import PIL  # noqa: F401
+    PILLOW = True
+except ImportError:
+    PILLOW = False
 
 
 def run(*args, cwd=None, env=None, check=True):
@@ -30,8 +35,8 @@ class Projekt(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def tool(self, name, *args, check=True):
-        return run(os.path.join(self.p, "tools", name), *args, cwd=self.p, check=check)
+    def tool(self, name, *args, check=True, env=None):
+        return run(os.path.join(self.p, "tools", name), *args, cwd=self.p, check=check, env=env)
 
 
 class TestNeuesProjekt(Projekt):
@@ -41,6 +46,8 @@ class TestNeuesProjekt(Projekt):
         deny = json.load(open(os.path.join(self.p, ".claude", "settings.json"), encoding="utf-8"))["permissions"]["deny"]
         self.assertIn("WebFetch(domain:archion.de)", deny)
         self.assertIn("Bash(curl:*)", deny)
+        self.assertIn("Bash(Invoke-WebRequest:*)", deny)
+        self.assertIn("WebFetch(domain:www.ancestry.co.uk)", deny)
         self.assertFalse(os.path.exists(os.path.join(self.p, "tools", "neues_projekt.py")))
 
     def test_aktualisierung_behaelt_eigene_aenderung(self):
@@ -206,6 +213,16 @@ class TestBremse(unittest.TestCase):
         self.assertIn("AGB", r.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "x.html")))
 
+    def test_portallisten_gleich(self):
+        """Sperrliste der Bremse und WebFetch-Sperren neuer Projekte müssen dieselben Portale nennen."""
+        sys.path.insert(0, TOOLS)
+        try:
+            import bremse, neues_projekt
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(set(bremse.GESPERRT), set(neues_projekt.PORTALE))
+        self.assertTrue(bremse.gesperrt("www.ancestry.co.uk"))
+
     def test_stopp_und_freigabe(self):
         b = [sys.executable, "-X", "utf8", os.path.join(TOOLS, "bremse.py")]
         kw = dict(capture_output=True, text=True, encoding="utf-8", env=self.env)
@@ -217,20 +234,73 @@ class TestBremse(unittest.TestCase):
         self.assertIn("Keine Website gestoppt", subprocess.run(b + ["stand"], **kw).stdout)
 
 
-@unittest.skipUnless(MAGICK, "ImageMagick fehlt")
-class TestBilder(Projekt):
+def seite_erzeugen(pfad):
+    """Testseite 1000x600 mit grauem Text-Block (für beide Backends gleich)."""
+    if PILLOW:
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (1000, 600), "white")
+        ImageDraw.Draw(img).rectangle([150, 100, 550, 280], fill="#777777")
+        img.save(pfad, quality=90)
+    else:
+        subprocess.run([MAGICK, "-size", "1000x600", "xc:white", "-fill", "#777777",
+                        "-draw", "rectangle 150,100,550,280", pfad], check=True)
+
+
+class _Bilder:
+    """Bildwerkzeuge; BACKEND wird in den Unterklassen gesetzt (AHNENFORSCHUNG_BILD)."""
+    BACKEND = None
+
+    def env(self):
+        return dict(os.environ, AHNENFORSCHUNG_BILD=self.BACKEND)
+
+    def bt(self, name, *args, check=True):
+        return self.tool(name, *args, check=check, env=self.env())
+
     def test_ausschnitt_und_rahmen(self):
         seite = os.path.join(self.p, "arbeit", "seite.jpg")
-        subprocess.run([MAGICK, "-size", "1000x600", "xc:white", seite], check=True)
-        self.tool("ausschnitt.py", seite, "test_eintrag", "0.1,0.1,0.6,0.5")
+        seite_erzeugen(seite)
+        self.bt("ausschnitt.py", seite, "test_eintrag", "0.1,0.1,0.6,0.5")
         self.assertTrue(os.path.exists(os.path.join(self.p, "ausschnitte", "test_eintrag.jpg")))
         self.assertTrue(os.path.exists(os.path.join(self.p, "quellen", "test_eintrag.jpg")))
-        self.tool("rahmen.py", "test_eintrag", "0.1,0.1,0.9,0.9")
+        self.bt("rahmen.py", "test_eintrag", "0.1,0.1,0.9,0.9")
+        self.assertTrue(os.path.exists(os.path.join(self.p, "arbeit", "rahmen_test_eintrag.jpg")))
         m = json.load(open(os.path.join(self.p, "daten", "markierungen.json"), encoding="utf-8"))
         self.assertEqual(m["test_eintrag"]["rahmen"], [[0.1, 0.1, 0.9, 0.9]])
-        r = self.tool("ausschnitt.py", seite, "x", "10,10,500,300", check=False)
+        r = self.bt("ausschnitt.py", seite, "x", "10,10,500,300", check=False)
         self.assertNotEqual(r.returncode, 0)   # Pixel statt Anteile
+        self.bt("ausschnitt.py", seite, "kontrast", "0,0,1,1", "--kontrast")
+        if PILLOW:
+            from PIL import Image
+            q = Image.open(os.path.join(self.p, "quellen", "test_eintrag.jpg"))
+            self.assertEqual(q.size, (500, 240))
 
+    def test_gegenlesen_und_buchkarte(self):
+        seiten = []
+        for n in (12, 13):
+            s = os.path.join(self.p, "arbeit", f"bild_{n}.jpg")
+            seite_erzeugen(s)
+            seiten.append(s)
+        r = self.bt("gegenlesen.py", seiten[0], "0.1,0.1,0.9,0.9", os.path.join(self.p, "arbeit", "pruefen", "x"))
+        self.assertTrue(os.path.exists(os.path.join(self.p, "arbeit", "pruefen", "x_1.jpg")), r.stdout + r.stderr)
+        r = self.bt("buchkarte.py", *seiten)
+        self.assertIn("Bilder 12, 13", r.stdout)
+        r = self.bt("buchkarte.py", *seiten, "--nebeneinander", "--ausschnitt", "0,0,0.5,0.5")
+        self.assertIn("Bilder 12, 13", r.stdout)
+        r = self.bt("buchkarte.py", seiten[0], "--spalten", "3")
+        self.assertIn("Spalte 3/3", r.stdout)
+
+
+@unittest.skipUnless(PILLOW, "Pillow fehlt")
+class TestBilderPillow(_Bilder, Projekt):
+    BACKEND = "pillow"
+
+
+@unittest.skipUnless(MAGICK, "ImageMagick fehlt")
+class TestBilderImageMagick(_Bilder, Projekt):
+    BACKEND = "magick"
+
+
+class TestWeb(Projekt):
     def test_web_export_und_ideen(self):
         r = self.tool("export_web.py")
         self.assertIn("31 Personen", r.stdout)

@@ -307,11 +307,16 @@ def erledige(dst, pfad):
     return True
 
 
-SPERREN = ["Bash(curl:*)", "Bash(wget:*)",                       # Downloads nur über tools/bremse.py
-           "WebFetch(domain:archion.de)", "WebFetch(domain:www.archion.de)",
-           "WebFetch(domain:familysearch.org)", "WebFetch(domain:www.familysearch.org)",
-           "WebFetch(domain:ancestry.de)", "WebFetch(domain:ancestry.com)",
-           "WebFetch(domain:myheritage.de)", "WebFetch(domain:myheritage.com)"]
+# Portale, die automatisiertes Abrufen verbieten (gleiche Liste wie GESPERRT in tools/bremse.py)
+PORTALE = ["archion.de", "familysearch.org", "ancestry.com", "ancestry.de", "ancestry.co.uk", "ancestry.ca",
+           "ancestry.com.au", "ancestry.fr", "ancestry.it", "ancestry.se", "myheritage.com", "myheritage.de",
+           "myheritage.at", "myheritage.ch", "myheritage.nl", "geni.com"]
+# Downloads nur über tools/bremse.py – auch die Windows-Befehle (Git Bash bringt curl.exe mit, PowerShell eigene).
+# Das ist ein Sicherheitsnetz gegen Versehen, keine dichte Sperre; die eigentliche Regel steht in SKILL.md.
+SPERREN = (["Bash(curl:*)", "Bash(curl.exe:*)", "Bash(wget:*)", "Bash(wget.exe:*)",
+            "Bash(Invoke-WebRequest:*)", "Bash(iwr:*)", "Bash(Invoke-RestMethod:*)", "Bash(irm:*)",
+            "Bash(Start-BitsTransfer:*)", "Bash(bitsadmin:*)"]
+           + [f"WebFetch(domain:{w}{d})" for d in PORTALE for w in ("", "www.")])
 
 
 def einstellungen(dst):

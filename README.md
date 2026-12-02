@@ -10,7 +10,7 @@ Claude, Sie bringen das Wissen über die Familie mit und entscheiden.
 auf dem eigenen Rechner (Linux oder Windows) gebaut und als Ordner per USB-Stick, ZIP oder E-Mail an die Familie
 weitergegeben; ein Doppelklick auf `index.html` genügt.
 
-**Version 0.1.0 (2. 12. 2026)** – erste Fassung des deutschen Forks. Änderungen: [CHANGELOG.md](CHANGELOG.md).
+**Version 0.2.0 (2. 12. 2026)** – Einrichtungsprogramm, Pillow statt ImageMagick, automatische Prüfung auf Linux, Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
 ## Herkunft
 Dies ist ein **deutscher Fork** des Skills [rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) von
@@ -56,12 +56,14 @@ Bildschirmfotos der Einträge, Claude liest, schneidet aus und trägt ein.
 - **Claude Code** (Desktop-App oder Kommandozeile) und ein bezahltes Claude-Abo. Ahnenforschung ist lange Arbeit – rechnen
   Sie mit mehreren Abenden und spürbarem Verbrauch; zum Ausprobieren reicht ein kleiner Tarif.
 - **Linux oder Windows 10/11** (macOS sollte auch gehen, ist hier aber nicht Schwerpunkt).
-- **Python ≥ 3.9**, **Node.js ≥ 22.12** (für Astro 7), **ImageMagick**, **git**. Claude prüft, was fehlt, und hilft bei der Installation:
-  - Linux (Debian/Ubuntu/Mint): `sudo apt install python3 imagemagick git`, Node 22 LTS von nodejs.org oder über `nvm`
+- **Python ≥ 3.9** mit **Pillow** (Bilder), **Node.js ≥ 22.12** (für Astro 7), **git**. Am einfachsten richtet das
+  **Einrichtungsprogramm** alles ein (Variante C unten); sonst prüft Claude, was fehlt, und hilft bei der Installation.
+  ImageMagick geht weiterhin statt Pillow, wird aber nicht mehr gebraucht.
+  - Linux (Debian/Ubuntu/Mint): `sudo apt install python3 python3-pil git`, Node 22 LTS von nodejs.org oder über `nvm`
     (die Version aus den Paketquellen ist oft zu alt).
   - Windows: `winget install --id Python.Python.3.12 --scope user --source winget --accept-source-agreements --accept-package-agreements`
-    (genauso `OpenJS.NodeJS.LTS`, `ImageMagick.ImageMagick`, `Git.Git`), danach Claude Code neu starten.
-    Unter Windows heißt der Python-Aufruf `python -I -X utf8` statt `python3 -I`, ImageMagick immer `magick`, nie `convert`.
+    (genauso `OpenJS.NodeJS.LTS`, `Git.Git`), dann `python -m pip install Pillow`, danach Claude Code neu starten.
+    Unter Windows heißt der Python-Aufruf `python -I -X utf8` statt `python3 -I`.
 - Optional: Archion-Pass (ab 19,90 € für einen Monat, Stand 2. 12. 2026), Konten bei FamilySearch, Ancestry oder MyHeritage.
 
 ## Installation
@@ -91,6 +93,30 @@ Windows (PowerShell):
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null; Copy-Item -Recurse skills\ahnenforschung "$env:USERPROFILE\.claude\skills\"
 ```
+
+### Variante C – Einrichtungsprogramm (für Einsteiger)
+Installiert, was fehlt (Python, Pillow, Node.js, git – jeweils nach Rückfrage), kopiert den Skill nach
+`~/.claude/skills/ahnenforschung` und prüft am Ende alles mit `tools/umgebung.py`.
+
+- **Windows:** Repository als ZIP herunterladen („Code → Download ZIP“), entpacken und im Ordner `installieren` auf
+  **`windows.cmd` doppelklicken**. Oder in PowerShell ohne Download:
+  ```powershell
+  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/windows.ps1 | iex
+  ```
+- **Linux und macOS:** im Repository-Ordner
+  ```bash
+  bash installieren/linux-macos.sh
+  ```
+  oder ohne Download:
+  ```bash
+  curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/linux-macos.sh | bash
+  ```
+  Unter Linux werden Pakete mit `sudo` über apt, dnf, pacman oder zypper installiert, Node.js 22 bei zu alten
+  Paketquellen über nvm (nur im eigenen Benutzerkonto); unter macOS über Homebrew.
+
+Optionen: `--nur-pruefen` / `-NurPruefen` (nichts installieren), `--ohne-programme` / `-OhneProgramme` (nur Skill
+kopieren), `--ja` / `-Ja` (keine Rückfragen). Eine schon vorhandene Fassung des Skills wird umbenannt, nicht gelöscht.
+Danach Claude Code neu starten. Bitte nur **eine** Variante nutzen (Plugin **oder** Kopie), sonst gibt es den Skill doppelt.
 
 ## Schnellstart
 1. Claude Code starten und schreiben:
@@ -134,12 +160,15 @@ skills/ahnenforschung/
   reference/      installation, archive, kirchenbuecher, methodik, daten, geschichten, website, datenschutz
   tools/          Python-Werkzeuge (Ausschnitte, Rahmen, Prüfung, Karte, GEDCOM, Matricula, Bremse, Export zur Website, Fächer)
   template/       Projektvorlage: leere Daten, Beispielfamilie, Website (Astro)
+installieren/     Einrichtungsprogramm (windows.cmd/.ps1, linux-macos.sh)
 tests/            automatische Tests der Werkzeuge (python3 -m unittest)
+.github/          automatische Prüfung auf Linux, Windows und macOS (GitHub Actions)
 .claude-plugin/   Installation als Plugin
 ```
 
 ## Getestet
-Siehe CHANGELOG, Abschnitt „Geprüft“. Kurz: unter **Linux** (Python 3.12, Node 22, ImageMagick 6) Projekt aus der Vorlage
-angelegt, Beispielfamilie geprüft, Website gebaut, Offline-Fassung per Doppelklick in Firefox geöffnet, Tests grün.
-**Windows ist nicht getestet** – die Werkzeuge sind darauf ausgelegt (keine Bash-Skripte, UTF-8, `magick`), Rückmeldungen
-sind willkommen.
+Bei jeder Änderung prüft GitHub Actions (`.github/workflows/pruefen.yml`) automatisch auf **Linux, Windows und macOS**:
+alle Werkzeug-Tests (Bilder mit Pillow und – unter Linux – zusätzlich mit ImageMagick, Python 3.9 und 3.12), Beispielprojekt
+anlegen und prüfen, Website und Offline-Fassung bauen, Einrichtungsprogramm (ohne Programminstallation, unter Windows in
+PowerShell 5.1 und 7). Nicht automatisch geprüft: die Installation über winget/apt/brew selbst, die Bedienung in Claude Code
+unter Windows und das Öffnen der Offline-Fassung im Browser – Rückmeldungen dazu sind willkommen.
