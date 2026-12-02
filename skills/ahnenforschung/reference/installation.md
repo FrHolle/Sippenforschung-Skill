@@ -7,7 +7,12 @@ Lesen beim Anlegen eines Projekts oder wenn ein Werkzeug fehlt oder bei der Inst
 Bilder (Pillow, ersatzweise ImageMagick) und git und was jeweils zu tun ist; letzte Zeile `ALLES_DA`
 oder `FEHLT: …`. Fehlt viel, dem Nutzer das **Einrichtungsprogramm** aus dem README vorschlagen (Windows:
 `installieren\windows.cmd` doppelklicken; Linux/macOS: `bash installieren/linux-macos.sh`) – das ist für Einsteiger
-leichter als einzelne Befehle.
+leichter als einzelne Befehle. Die Einzeiler im README sind an eine Version gebunden und prüfen die Prüfsumme des
+geladenen Pakets; schlägt die Prüfung fehl, nichts umgehen (nicht von `main` laden, nicht ohne Prüfung kopieren),
+sondern dem Nutzer sagen und im Repository nachsehen, ob es die Version als Release gibt.
+Alte Fassungen legt das Einrichtungsprogramm in `~/.claude/skill-sicherungen/` ab. Taucht in der Skill-Liste ein
+zweiter Skill `ahnenforschung.alt-…` auf (Rest eines älteren Einrichtungsprogramms), das Einrichtungsprogramm erneut
+starten – es räumt ihn dorthin um.
 
 Bilder: Die Werkzeuge nehmen **Pillow** (Python-Paket), sonst ImageMagick (`magick`; Version 6 als `convert` nur außerhalb
 von Windows). Pillow muss für `python -I` sichtbar sein – also im Paketordner von Python selbst, nicht im Benutzerordner

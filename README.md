@@ -10,7 +10,8 @@ Claude, Sie bringen das Wissen über die Familie mit und entscheiden.
 auf dem eigenen Rechner (Linux oder Windows) gebaut und als Ordner per USB-Stick, ZIP oder E-Mail an die Familie
 weitergegeben; ein Doppelklick auf `index.html` genügt.
 
-**Version 0.2.1 (2. 12. 2026)** – Sicherheitskorrekturen (Links, Vorschau-Server, fremde Texte). 0.2.0: Website in reinem
+**Version 0.2.3 (2. 12. 2026)** – eigenes Projekt immer zuerst, Beispiel klar getrennt. 0.2.2: Einzeiler mit fester
+Version und Prüfsumme. 0.2.1: Sicherheitskorrekturen (Links, Vorschau-Server, fremde Texte). 0.2.0: Website in reinem
 Python (kein Node.js mehr), Daten als JSON, Einrichtungsprogramm, Pillow statt ImageMagick, automatische Prüfung auf Linux,
 Windows und macOS. Änderungen: [CHANGELOG.md](CHANGELOG.md).
 
@@ -101,10 +102,14 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null
 Installiert, was fehlt (Python, Pillow, git – jeweils nach Rückfrage), kopiert den Skill nach
 `~/.claude/skills/ahnenforschung` und prüft am Ende alles mit `tools/umgebung.py`.
 
+Die Einzeiler unten sind an eine **feste Version** gebunden: Das Skript lädt genau das Release-Paket dieser Version
+und prüft dessen SHA-256-Prüfsumme, die im Skript steht. Passt sie nicht, bricht es ab, ohne etwas zu ändern. Spätere
+Änderungen am Repository erreichen Ihren Rechner also nur über eine neue Version, nicht unbemerkt.
+
 - **Windows:** Repository als ZIP herunterladen („Code → Download ZIP“), entpacken und im Ordner `installieren` auf
   **`windows.cmd` doppelklicken**. Oder in PowerShell ohne Download:
   ```powershell
-  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/windows.ps1 | iex
+  irm https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.3/installieren/windows.ps1 | iex
   ```
 - **Linux und macOS:** im Repository-Ordner
   ```bash
@@ -112,12 +117,14 @@ Installiert, was fehlt (Python, Pillow, git – jeweils nach Rückfrage), kopier
   ```
   oder ohne Download:
   ```bash
-  curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/main/installieren/linux-macos.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/FrHolle/Sippenforschung-Skill/v0.2.3/installieren/linux-macos.sh | bash
   ```
   Unter Linux werden Pakete mit `sudo` über apt, dnf, pacman oder zypper installiert, unter macOS über Homebrew.
 
 Optionen: `--nur-pruefen` / `-NurPruefen` (nichts installieren), `--ohne-programme` / `-OhneProgramme` (nur Skill
-kopieren), `--ja` / `-Ja` (keine Rückfragen). Eine schon vorhandene Fassung des Skills wird umbenannt, nicht gelöscht.
+kopieren), `--ja` / `-Ja` (keine Rückfragen). Eine schon vorhandene Fassung wird nach `~/.claude/skill-sicherungen/`
+verschoben (die letzten 3 bleiben), nicht gelöscht – und nicht im Skill-Ordner abgelegt, wo Claude Code sie als zweiten
+Skill laden würde. Reste älterer Einrichtungsprogramme (`ahnenforschung.alt-…` im Skill-Ordner) räumt es dorthin um.
 Danach Claude Code neu starten. Bitte nur **eine** Variante nutzen (Plugin **oder** Kopie), sonst gibt es den Skill doppelt.
 
 ## Schnellstart
@@ -156,6 +163,14 @@ Standesamtsregister (ab 1876, in Preußen ab Oktober 1874) sind nach 110 Jahren 
 frei im Archiv; Jüngeres bekommen Sie beim Standesamt als direkte Nachfahrin oder direkter Nachfahre (§ 62 PStG).
 Claude sagt Ihnen, wann das nötig ist, und entwirft die Anfrage.
 
+## Neue Version veröffentlichen (für Betreuer)
+1. Änderungen machen, `skills/ahnenforschung/VERSION` und `.claude-plugin/plugin.json` erhöhen, CHANGELOG ergänzen.
+2. `python3 installieren/paket.py --eintragen` – schreibt Version und Prüfsummen in beide Einrichtungsprogramme und die
+   Einzeiler oben. Vergessen geht nicht: Tests und CI (`paket.py --pruefen`) schlagen sonst fehl.
+3. PR mergen, dann den Tag setzen: `git tag v<version> && git push origin v<version>`. Der Workflow
+   `.github/workflows/release.yml` baut die Pakete, prüft sie gegen die eingetragenen Prüfsummen und legt das Release
+   an. Erst danach funktionieren die Einzeiler der neuen Version.
+
 ## Was im Repository liegt
 ```
 skills/ahnenforschung/
@@ -164,7 +179,7 @@ skills/ahnenforschung/
   reference/      installation, archive, kirchenbuecher, methodik, daten, geschichten, website, datenschutz
   tools/          Python-Werkzeuge (Ausschnitte, Rahmen, Prüfung, Karte, GEDCOM, Matricula, Bremse, Export zur Website, Fächer)
   template/       Projektvorlage: leere Daten, Beispielfamilie, Gestaltung und Skripte der Website (web/)
-installieren/     Einrichtungsprogramm (windows.cmd/.ps1, linux-macos.sh)
+installieren/     Einrichtungsprogramm (windows.cmd/.ps1, linux-macos.sh) und paket.py (Release-Pakete, Prüfsummen)
 tests/            automatische Tests der Werkzeuge (python3 -m unittest)
 .github/          automatische Prüfung auf Linux, Windows und macOS (GitHub Actions)
 .claude-plugin/   Installation als Plugin

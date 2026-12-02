@@ -1,6 +1,6 @@
 # Änderungen
 
-## Unveröffentlicht
+## 0.2.3 – 2. 12. 2026
 
 ### Behoben – „Ich sehe nur die Beispielfamilie“
 - **Eigenes Projekt immer zuerst:** `reference/installation.md` und `SKILL.md` legen fest, dass Claude zuerst das
@@ -14,6 +14,27 @@
   in `STAND.md` und auf der Startseite der Beispiel-Website.
 - `kontrolle.py` meldet in einem frischen Projekt ohne Personen keinen Fehler mehr, sondern den nächsten Schritt.
 - Titelbeispiel in `installation.md` heißt jetzt „Familienchronik <Familienname>“ statt „Familienchronik Rieger“.
+
+## 0.2.2 – 2. 12. 2026
+
+### Sicherheit (Einrichtungsprogramm)
+- **Einzeiler an feste Versionen gebunden, Paket mit Prüfsumme:** Die Einzeiler im README zeigen auf das Skript im
+  Tag `v<version>` statt auf `main`. Ohne Repository daneben laden `installieren/linux-macos.sh` und
+  `installieren/windows.ps1` nicht mehr den Stand von `main`, sondern das Release-Paket ihrer Version und prüfen dessen
+  SHA-256 gegen die Prüfsumme im Skript; passt sie nicht, bricht die Einrichtung ab, ohne etwas zu ändern. (GitHubs
+  automatisch erzeugte Archive haben keine garantiert stabile Prüfsumme – daher eigene Pakete.)
+- Neues `installieren/paket.py`: baut die Pakete bytegleich (unkomprimiert, sortiert, feste Zeitstempel und Rechte,
+  nur von git verfolgte Dateien) und trägt Version und Prüfsummen in die Einrichtungsprogramme und das README ein.
+  Tests und CI prüfen, dass die eingetragenen Werte zum Stand passen.
+- Neuer Workflow `.github/workflows/release.yml`: beim Tag `v*` Pakete bauen, gegen die eingetragenen Prüfsummen
+  prüfen, Release mit `ahnenforschung-<version>.tar`, `.zip` und `SHA256SUMS` anlegen.
+- `linux-macos.sh` läuft erst los, wenn es vollständig geladen ist (Ablauf in einer Funktion, Aufruf in der letzten
+  Zeile) – ein abgebrochener Download von `curl … | bash` führt nichts aus. Download nur über HTTPS (TLS 1.2+).
+
+### Behoben
+- Sicherungen landeten als `~/.claude/skills/ahnenforschung.alt-<zeit>` im Skill-Ordner und wurden von Claude Code
+  als zweiter Skill geladen. Jetzt in `~/.claude/skill-sicherungen/` (die letzten 3 bleiben); vorhandene `.alt-`-Reste
+  räumt das Einrichtungsprogramm dorthin um.
 
 ## 0.2.1 – 2. 12. 2026
 
