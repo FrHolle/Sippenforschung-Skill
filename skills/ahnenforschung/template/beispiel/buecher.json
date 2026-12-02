@@ -1,0 +1,73 @@
+{
+ "ev_esslingen_taufen_1885": {
+  "archiv": "Landeskirchliches Archiv Stuttgart (BEISPIEL)",
+  "portal": "Archion",
+  "bezeichnung": "Esslingen, Stadtkirche: Taufbuch 1885–1895 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "https://www.archion.de/",
+  "konfession": "ev"
+ },
+ "ev_esslingen_ehen_1900": {
+  "archiv": "Landeskirchliches Archiv Stuttgart (BEISPIEL)",
+  "portal": "Archion",
+  "bezeichnung": "Esslingen, Stadtkirche: Ehebuch 1900–1925 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "https://www.archion.de/",
+  "konfession": "ev"
+ },
+ "ev_esslingen_ehen_alt": {
+  "archiv": "Landeskirchliches Archiv Stuttgart (BEISPIEL)",
+  "portal": "Archion",
+  "bezeichnung": "Esslingen: Ehebücher 1790–1890 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "",
+  "konfession": "ev"
+ },
+ "ev_esslingen_familienregister": {
+  "archiv": "Landeskirchliches Archiv Stuttgart (BEISPIEL)",
+  "portal": "Archion",
+  "bezeichnung": "Esslingen: Familienregister Band 4 (BEISPIEL)",
+  "beschreibung": "In Württemberg führten die Pfarrer ab 1808 Familienregister: eine Seite je Familie mit Eltern, Kindern und Verweisen.",
+  "url": "",
+  "konfession": "ev"
+ },
+ "ev_plochingen_ehen": {
+  "archiv": "Landeskirchliches Archiv Stuttgart (BEISPIEL)",
+  "portal": "Archion",
+  "bezeichnung": "Plochingen: Ehebuch 1880–1930 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "",
+  "konfession": "ev"
+ },
+ "standesamt_plochingen_tod_1961": {
+  "archiv": "Kreisarchiv Esslingen (BEISPIEL)",
+  "portal": "Archivbesuch",
+  "bezeichnung": "Standesamt Plochingen: Sterberegister 1961 (BEISPIEL)",
+  "beschreibung": "Sterberegister sind nach 30 Jahren frei zugänglich (PStG § 5).",
+  "url": ""
+ },
+ "rk_ochsenhausen_taufen": {
+  "archiv": "Diözesanarchiv Rottenburg (BEISPIEL)",
+  "portal": "Matricula",
+  "bezeichnung": "Ochsenhausen, St. Georg: Taufbuch 1890–1910 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel; lateinisch-deutsch",
+  "url": "https://data.matricula-online.eu/de/deutschland/rottenburg-stuttgart/",
+  "konfession": "rk"
+ },
+ "rk_ochsenhausen_ehen": {
+  "archiv": "Diözesanarchiv Rottenburg (BEISPIEL)",
+  "portal": "Matricula",
+  "bezeichnung": "Ochsenhausen, St. Georg: Ehebücher 1860–1930 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "",
+  "konfession": "rk"
+ },
+ "rk_reinstetten_taufen": {
+  "archiv": "Diözesanarchiv Rottenburg (BEISPIEL)",
+  "portal": "Matricula",
+  "bezeichnung": "Reinstetten: Taufbuch 1890–1920 (BEISPIEL)",
+  "beschreibung": "erfundenes Buch für das Beispiel",
+  "url": "",
+  "konfession": "rk"
+ }
+}

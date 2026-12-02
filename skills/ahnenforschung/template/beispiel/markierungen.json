@@ -1,0 +1,26 @@
+{
+ "beispiel_taufe_friedrich_rieger_1890": {
+  "rahmen": [
+   [
+    0.02,
+    0.17,
+    0.72,
+    0.41
+   ]
+  ],
+  "status": "ok",
+  "notiz": ""
+ },
+ "beispiel_trauung_friedrich_rieger_luise_kienzle_1919": {
+  "rahmen": [
+   [
+    0.02,
+    0.17,
+    0.9,
+    0.41
+   ]
+  ],
+  "status": "ok",
+  "notiz": ""
+ }
+}

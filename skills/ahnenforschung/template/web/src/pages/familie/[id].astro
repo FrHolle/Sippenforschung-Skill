@@ -1,0 +1,58 @@
+---
+import Base from '../../layouts/Base.astro';
+import PersonLink from '../../components/PersonLink.astro';
+import Record from '../../components/Record.astro';
+import { people, families, lineByK, records, href } from '../../lib/data.js';
+
+export function getStaticPaths() {
+  return Object.keys(families).map((id) => ({ params: { id } }));
+}
+const f = families[Astro.params.id];
+const father = f.father ? people[f.father] : null;
+const mother = f.mother ? people[f.mother] : null;
+const children = f.children.map((s) => people[s]);
+const line = f.line ? lineByK[f.line] : null;
+const title = [father?.name ?? (f.fatherUnknown ? 'Vater nicht genannt' : 'unbekannter Vater'), mother?.name ?? 'unbekannte Mutter'].join(' und ');
+---
+<Base title={`Familie: ${title}`}>
+  <p class="crumbs">Familie{line && <> · <a href={href.line(line.slug)}>Linie {line.name}</a></>}</p>
+  <h1>{title}</h1>
+
+  <div class="grid2">
+    {[father, mother].map((p, i) => (
+      <div class="card">
+        <h3>{i === 0 ? 'Vater' : 'Mutter'}</h3>
+        {p ? (
+          <>
+            <p><PersonLink slug={p.slug} /><br /><span class="small muted">{p.rel}</span></p>
+            {p.facts.length > 0 && <ul class="facts small">{p.facts.map((x) => <li>{x}</li>)}</ul>}
+            {p.family && <p class="small"><a href={href.family(p.family)}>Familie, aus der er/sie stammt →</a></p>}
+          </>
+        ) : <p class="muted">{i === 0 && f.fatherUnknown ? 'In den Einträgen nicht genannt – das Kind wurde unehelich geboren.' : 'Noch unbekannt.'}</p>}
+      </div>
+    ))}
+  </div>
+
+  {f.marriage.length > 0 && (
+    <>
+      <h2>Heirat</h2>
+      <ul class="facts">{f.marriage.map((m) => <li>{m.replace(/^[⚭×]\s*/, '')}</li>)}</ul>
+    </>
+  )}
+
+  <h2>Kinder</h2>
+  <ul class="facts">
+    {children.map((c) => <li><PersonLink slug={c.slug} /> – direkter Vorfahr ({c.rel})</li>)}
+  </ul>
+  {f.side.length > 0 && (
+    <div class="grid2">{f.side.map((s) => <div class="card"><h3>{s.name}</h3><p class="small">{s.text}</p></div>)}</div>
+  )}
+  <p class="small muted">Weitere Geschwister suchen wir nicht systematisch – hier stehen nur die, auf die wir gestoßen sind.</p>
+
+  {f.records.length > 0 && (
+    <>
+      <h2>Einträge</h2>
+      <div class="recs">{f.records.filter((r) => records[r]).map((r) => <Record id={r} />)}</div>
+    </>
+  )}
+</Base>

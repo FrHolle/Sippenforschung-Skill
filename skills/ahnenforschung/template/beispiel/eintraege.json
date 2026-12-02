@@ -1,0 +1,165 @@
+[
+ {
+  "schluessel": "beispiel_taufe_friedrich_rieger_1890",
+  "buch": "ev_esslingen_taufen_1885",
+  "bild": 57,
+  "art": "G",
+  "datum": "14.2.1890",
+  "titel": "Taufe von Friedrich Rieger",
+  "zusammenfassung": "Friedrich, Sohn des Johann Georg Rieger, Schmiedmeisters in Esslingen Hausnr. 12, und der Christiane geb. Schäfer; geboren 14., getauft 16. Februar 1890.",
+  "link": ""
+ },
+ {
+  "schluessel": "beispiel_trauung_friedrich_rieger_luise_kienzle_1919",
+  "buch": "ev_esslingen_ehen_1900",
+  "bild": 112,
+  "art": "H",
+  "datum": "20.6.1919",
+  "titel": "Trauung von Friedrich Rieger und Luise Kienzle",
+  "zusammenfassung": "Friedrich Rieger (29 J.), Schmied in Esslingen, und Luise Kienzle (24 J.), Tochter des Jakob Kienzle, Weingärtners in Plochingen Hausnr. 7.",
+  "link": ""
+ },
+ {
+  "schluessel": "esslingen_trauung_johann_georg_rieger_christiane_schaefer_1884",
+  "buch": "ev_esslingen_ehen_alt",
+  "bild": 301,
+  "art": "H",
+  "datum": "1884",
+  "titel": "Trauung: Johann Georg Rieger und Christiane Schäfer",
+  "zusammenfassung": "Bräutigam Johann Georg Rieger, Schmied (Esslingen Hausnr. 12), Braut Christiane Schäfer (Esslingen). Eltern beider genannt.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "plochingen_trauung_jakob_kienzle_rosine_mack_1893",
+  "buch": "ev_plochingen_ehen",
+  "bild": 44,
+  "art": "H",
+  "datum": "1893",
+  "titel": "Trauung: Jakob Kienzle und Rosine Mack",
+  "zusammenfassung": "Bräutigam Jakob Kienzle, Weingärtner (Plochingen Hausnr. 7), Braut Rosine Mack aus Deizisau.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "plochingen_trauung_gottlieb_bauer_pauline_haug_1924",
+  "buch": "ev_plochingen_ehen",
+  "bild": 188,
+  "art": "H",
+  "datum": "8.11.1924",
+  "titel": "Trauung: Gottlieb Bauer und Pauline Haug",
+  "zusammenfassung": "Bräutigam Gottlieb Bauer, Weingärtner in Plochingen, Braut Pauline Haug aus Deizisau.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "plochingen_tod_gottlieb_bauer_1961",
+  "buch": "standesamt_plochingen_tod_1961",
+  "bild": 0,
+  "art": "T",
+  "datum": "1961",
+  "titel": "Sterbeeintrag Gottlieb Bauer (Standesamt)",
+  "zusammenfassung": "Gottlieb Bauer, Weingärtner, geboren 1893 in Plochingen, gestorben 1961 in Plochingen; Ehefrau Pauline geb. Haug.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "ochsenhausen_taufe_anton_hofmann_1899",
+  "buch": "rk_ochsenhausen_taufen",
+  "bild": 92,
+  "art": "G",
+  "datum": "2.6.1899",
+  "titel": "Taufe von Anton Hofmann (lateinisch)",
+  "zusammenfassung": "Antonius, ehelicher Sohn des Michael Hofmann, Bauers in Ochsenhausen Hausnr. 31, und der Maria Anna Bucher; Paten Anton und Kreszentia Gerster.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "reinstetten_taufe_kreszentia_maier_1902",
+  "buch": "rk_reinstetten_taufen",
+  "bild": 15,
+  "art": "G",
+  "datum": "11.1.1902",
+  "titel": "Taufe von Kreszentia Maier",
+  "zusammenfassung": "Kreszentia, Tochter des Söldners Johann Maier und der Theresia Rief in Reinstetten.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "ochsenhausen_trauung_anton_hofmann_kreszentia_maier_1924",
+  "buch": "rk_ochsenhausen_ehen",
+  "bild": 210,
+  "art": "H",
+  "datum": "1924",
+  "titel": "Trauung: Anton Hofmann und Kreszentia Maier",
+  "zusammenfassung": "Bräutigam Anton Hofmann, Bauer (Ochsenhausen Hausnr. 31), Braut Kreszentia Maier aus Reinstetten.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "ochsenhausen_trauung_michael_hofmann_maria_anna_bucher_1897",
+  "buch": "rk_ochsenhausen_ehen",
+  "bild": 140,
+  "art": "H",
+  "datum": "1897",
+  "titel": "Trauung: Michael Hofmann und Maria Anna Bucher",
+  "zusammenfassung": "Bräutigam Michael Hofmann (Ochsenhausen Hausnr. 31), Braut Maria Anna Bucher aus Erlenmoos.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "ochsenhausen_trauung_joseph_hofmann_walburga_gerster_1866",
+  "buch": "rk_ochsenhausen_ehen",
+  "bild": 22,
+  "art": "H",
+  "datum": "1866",
+  "titel": "Trauung: Joseph Hofmann und Walburga Gerster",
+  "zusammenfassung": "Bräutigam Joseph Hofmann, Bauer (Ochsenhausen Hausnr. 31), Braut Walburga Gerster aus Ochsenhausen.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "esslingen_trauung_johann_georg_rieger_katharina_woerner_1856",
+  "buch": "ev_esslingen_ehen_alt",
+  "bild": 190,
+  "art": "H",
+  "datum": "1856",
+  "titel": "Trauung: Johann Georg Rieger und Katharina Barbara Wörner",
+  "zusammenfassung": "Bräutigam Johann Georg Rieger, Schmied (Esslingen Hausnr. 12), Braut Katharina Barbara Wörner aus Esslingen.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "esslingen_familienregister_rieger_1856",
+  "buch": "ev_esslingen_familienregister",
+  "bild": 233,
+  "art": "R",
+  "datum": "1856",
+  "titel": "Familienregister: Familie Johann Georg Rieger",
+  "zusammenfassung": "Familienblatt Johann Georg Rieger, Schmied, Hausnr. 12, mit Ehefrau Katharina Barbara Wörner und neun Kindern (darunter Johann Georg 1858).",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "esslingen_trauung_johann_jakob_rieger_anna_maria_haller_1827",
+  "buch": "ev_esslingen_ehen_alt",
+  "bild": 88,
+  "art": "H",
+  "datum": "1827",
+  "titel": "Trauung: Johann Jakob Rieger und Anna Maria Haller",
+  "zusammenfassung": "Bräutigam Johann Jakob Rieger, Schmied (Esslingen Hausnr. 12), Braut Anna Maria Haller aus Esslingen.",
+  "link": "",
+  "beispiel": true
+ },
+ {
+  "schluessel": "esslingen_trauung_johann_friedrich_rieger_regina_kurz_1798",
+  "buch": "ev_esslingen_ehen_alt",
+  "bild": 12,
+  "art": "H",
+  "datum": "1798",
+  "titel": "Trauung: Johann Friedrich Rieger und Regina Dorothea Kurz",
+  "zusammenfassung": "Bräutigam Johann Friedrich Rieger, Schmiedgeselle „von Mettingen“, etwa 28 Jahre, Braut Regina Dorothea Kurz aus Esslingen.",
+  "link": "",
+  "beispiel": true
+ }
+]

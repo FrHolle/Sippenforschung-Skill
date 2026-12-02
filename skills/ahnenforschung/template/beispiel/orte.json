@@ -1,0 +1,65 @@
+{
+ "Esslingen am Neckar": {
+  "muster": "Esslingen|Eßlingen",
+  "suche": "Esslingen am Neckar, Deutschland",
+  "lat": 48.7406,
+  "lon": 9.3108,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Plochingen": {
+  "muster": "Plochingen",
+  "suche": "Plochingen, Deutschland",
+  "lat": 48.7119,
+  "lon": 9.4192,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Deizisau": {
+  "muster": "Deizisau",
+  "suche": "Deizisau, Deutschland",
+  "lat": 48.7139,
+  "lon": 9.3869,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Mettingen": {
+  "muster": "Mettingen",
+  "suche": "Mettingen, Esslingen am Neckar",
+  "lat": 48.7389,
+  "lon": 9.2864,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Ochsenhausen": {
+  "muster": "Ochsenhausen",
+  "suche": "Ochsenhausen, Deutschland",
+  "lat": 48.0703,
+  "lon": 9.9481,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Reinstetten": {
+  "muster": "Reinstetten",
+  "suche": "Reinstetten, Ochsenhausen",
+  "lat": 48.0464,
+  "lon": 9.9028,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Erlenmoos": {
+  "muster": "Erlenmoos",
+  "suche": "Erlenmoos, Deutschland",
+  "lat": 48.0711,
+  "lon": 9.9894,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Biberach an der Riß": {
+  "muster": "Biberach",
+  "suche": "Biberach an der Riß, Deutschland",
+  "lat": 48.0981,
+  "lon": 9.788,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ },
+ "Hirschberg (Schlesien)": {
+  "muster": "Hirschberg",
+  "suche": "Jelenia Góra, Polen",
+  "lat": 50.9044,
+  "lon": 15.7194,
+  "osm": "Beispiel – Koordinaten ungefähr"
+ }
+}

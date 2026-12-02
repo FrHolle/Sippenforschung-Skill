@@ -1,0 +1,15 @@
+# Zeilenenden LF auch unter Windows (Git for Windows hat core.autocrlf=true: neu geschriebene Datendateien sähen in der
+# Versionsgeschichte sonst komplett geändert aus). Werkzeuge schreiben immer LF.
+*.py    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.mjs   text eol=lf
+*.js    text eol=lf
+*.astro text eol=lf
+*.css   text eol=lf
+*.ged   binary
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.pdf   binary
+*.zip   binary

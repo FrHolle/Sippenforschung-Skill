@@ -1,0 +1,72 @@
+# Änderungen
+
+## 0.1.0 – 2. 12. 2026
+Erste Fassung des deutschen Forks von [rodokmen-skill](https://github.com/sarsonj/rodokmen-skill) 0.12.1
+(Jindřich Šaršon, MIT).
+
+### Neu / angepasst
+- Skill heißt `ahnenforschung`; `SKILL.md` und alle Anleitungen auf Deutsch neu geschrieben, für evangelische **und**
+  katholische Vorfahren gleichwertig.
+- Neue `reference/archive.md`: Archion (Pässe und Preise, AGB § 5.1 – kein automatisiertes Auslesen; nur Lesen im Browser
+  durch den Nutzer), Landeskirchliche Archive, Matricula als Hauptquelle vieler Bistümer (Abdeckung je Bistum geprüft;
+  Köln, Trier, Freiburg, Speyer fehlen dort), Diözesanarchive, Landesarchive (badische Standesbücher 1810–1870 online),
+  Standesämter ab 1876/1874 mit Sperrfristen nach PStG (110/80/30 Jahre, § 62 Zugang), FamilySearch, Ancestry, MyHeritage,
+  GOV, GenWiki, Ortsfamilienbücher, GEDBAS, Verlustlisten, Adressbücher, Auswanderer, Lastenausgleich. Geprüftes und
+  Ungeprüftes ist gekennzeichnet.
+- Neue `reference/kirchenbuecher.md` (Buchtypen ev./kath., Familienregister Württemberg, Kurrent/Sütterlin, Latein,
+  Abkürzungen, Fallen) und `reference/methodik.md` (Identität, Mischehen, Konfessionswechsel, Suche in der anderen Kirche,
+  tote Punkte, Meilensteine).
+- Datenmodell auf Deutsch: `daten/personen.py` (`P`, `LINIEN`, `NEBEN`, `FRAGEN`, `HYPOTHESEN`, `GLEICH`, neues Feld `kon`
+  für die Konfession), `eintraege.json` (`schluessel`, `buch`, `bild`, `art` G/H/T/K/R/Z/A, `datum`, `titel`,
+  `zusammenfassung`, `link`), `buecher.json` (mit `konfession`), `transkriptionen.json` (`original`, `de`),
+  `markierungen.json` (`rahmen`), `orte.json` (`muster`, `suche`), `dokumente.json`, `web.json`; Ordner `ausschnitte/`,
+  `quellen/`, `dokumente/`, `arbeit/`. Heirat `⚭` (alt `×` wird verstanden), Taufe `~`, Hausnummer „Hausnr.“, Datum
+  „14.2.1890“, „um/vor/nach/zwischen … und …“, „Ursache:“.
+- Werkzeuge umbenannt und übersetzt: `neues_projekt.py` (früher novy_projekt), `eintragen.py` (zapis, Unterbefehl `beleg`),
+  `ausschnitt.py` (vyrez), `rahmen.py` (ramecek), `gegenlesen.py` (overit), `kontrolle.py` (kontrola, deutsche
+  Datums-, Orts- und Sensibel-Regeln), `orte.py` (mista, Standard „…, Deutschland“, Nachbarländer und Ostgebiete),
+  `ideen.py` (napady, deutsche Seuchen- und Kriegsjahre, Mischehen), `buchkarte.py` (mapa_knihy, nur noch aus
+  gespeicherten Bildern), `ahnenfaecher.py` (fan_chart), `version.py` (verze, ohne Online-Prüfung), `folio.py`,
+  `ged_import.py`, `ftb_export.py`, `export_web.py`.
+- `ged_export.py` kompakt neu geschrieben (GEDCOM 5.5.1, ZIP/Ordner, `--wurzel`, `--mit-lebenden`, RELI, CHR, Schutz Lebender).
+- `bremse.py` (statt slusne.py + cache.py + hlidac_site.py): einfaches, prozessübergreifendes Limit je Website, Stopp bei
+  429/503/403; **Archion, FamilySearch, Ancestry, MyHeritage, Geni für Skripte gesperrt**. Neue Projekte sperren zusätzlich
+  `curl`/`wget` und WebFetch auf diese Domains in `.claude/settings.json`.
+- `matricula.py` ersetzt die Bash-Skripte `matricula_dl.sh`/`matricula_batch.sh` (plattformübergreifend, über die Bremse).
+- Website: deutsche Texte und Routen (`/person/`, `/familie/`, `/linie/`, `/quelle/`, `/faecher/`, `/karte/`, `/vorfahren/`,
+  `/eintraege/`, `/offene-fragen/`, `/tagebuch/`, `/suche/`, `/geschichte/`, `/wissenswertes/`), Konfession bei Personen
+  und Einträgen (bei Lebenden ausgeblendet), Karte standardmäßig auf Deutschland.
+- **Rein lokal, ohne Webspace:** Login-Seite und alle Deploy-Vorlagen entfernt (Netlify, Cloudflare, Docker/CapRover,
+  Apache, nginx). Neu `npm run vorschau` (lokaler Server) und `npm run offline` (Ordner `website/` mit eingebetteten
+  Skripten und relativen Links, per Doppelklick nutzbar; mit `LIESMICH.txt` zur Weitergabe per USB/ZIP/E-Mail).
+  Bei `file://` zeigt die Karte Punkte ohne Hintergrund mit Hinweis (OpenStreetMap blockiert Kacheln ohne Referer) und die
+  Suche einen Hinweis auf den lokalen Server.
+- Erfundene, konfessionell gemischte **Beispielfamilie** Rieger/Hofmann: evangelische Linie in Esslingen/Plochingen
+  (Württemberg, Archion, Familienregister), katholische Linie in Ochsenhausen (Oberschwaben, Matricula, Latein),
+  evangelische Flüchtlingsfamilie aus Hirschberg (Schlesien), Mischehe 1952, Standesamtseintrag 1961; zwei erzeugte,
+  deutlich als „BEISPIEL – erfunden“ markierte Bilder.
+- Windows: `python -I -X utf8`, `magick` statt `convert`, keine Bash-Skripte mehr, `.gitattributes` mit `eol=lf`,
+  UTF-8 überall, Pfade über `os.path`/`node:path`.
+- Astro auf ^7.4.14 angehoben (behebt die von `npm audit` gemeldete Lücke in astro ≤ 7.4.6).
+- Neue Tests `tests/test_werkzeuge.py` (21 Tests, `python3 -m unittest discover -s tests`).
+
+### Entfernt
+- Tschechienspezifisches: ARON, Porta fontium, AHMP, eBadatelna, SOA Třeboň/Litoměřice (Zoomify), ZA Opava,
+  Prager Polizeimeldebögen, ANNO/Kramerius-Werkzeuge, tschechische Fristen und Archivhinweise.
+- Netz-Hook `hlidac_site.py`, Bildcache `cache.py` (zu stark an tschechische Portale gebunden), Online-Versionsprüfung.
+- Differenz-Abgleich mit MyHeritage (`ged_export.py --rozdil`) – evtl. später.
+- Die tschechischen Tests (passten nicht mehr zu Werkzeugen und Meldungen).
+
+### Geprüft (Linux, 2. 12. 2026)
+- Python 3.12.3, Node 22.23.5, ImageMagick 6 (`convert`; `magick` nicht vorhanden – Rückfallweg geprüft).
+- Projekt aus der Vorlage mit `--beispiel` angelegt, `kontrolle.py` „Alles in Ordnung“, `ideen.py`, `ged_export.py`
+  (ZIP) und Re-Import mit `ged_import.py`.
+- `npm ci`, `npm run daten`, `npm run build` (81 Seiten, Pagefind-Index), `npm audit` 0 Lücken, Vorschau über
+  `astro preview` mit Kartenkacheln, `npm run offline` und Öffnen per `file://` in Firefox (Person, Karte, Quelle).
+- 21 Unit-Tests grün.
+
+### Nicht geprüft
+- **Windows** (keine Windows-Maschine verfügbar) – auch nicht der Doppelklick-Weg in Edge/Chrome.
+- `matricula.py` gegen den echten Matricula-Server (bewusst kein Abruf im Test); `orte.py` gegen Nominatim (Beispiel hat
+  feste Koordinaten); `ftb_export.py` mit einer echten MyHeritage-Sicherung (Sprachkennung Deutsch in FTB unbekannt);
+  Plugin-Installation über einen Marketplace. (`buchkarte.py`, `gegenlesen.py` nur mit einem leeren Testbild ausgeführt.)

@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { Content } from '../generated/wissenswertes.md';
+import { lines, linesTitle } from '../lib/data.js';
+---
+<Base title="Wissenswertes">
+  <h1>Wissenswertes aus der Familiengeschichte</h1>
+  <p class="lead">Was uns bei der Suche am meisten überrascht hat – der älteste Vorfahr, verbundene Zweige, Berufe und Schicksale.</p>
+  <div class="prose"><Content /></div>
+
+  <div class="next-step">
+    <p><strong>Tiefer eintauchen:</strong> die einzelnen Linien durchsehen, auf der Karte schauen, wo die Vorfahren lebten, oder jemanden im Ahnenfächer finden.</p>
+    <p><a class="btn" href="/linien/">{linesTitle(Object.keys(lines).length)} →</a> <a class="btn" href="/karte/">Karte →</a> <a class="btn" href="/faecher/">Ahnenfächer →</a></p>
+  </div>
+</Base>

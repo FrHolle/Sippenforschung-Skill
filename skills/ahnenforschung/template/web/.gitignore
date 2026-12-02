@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-offline
+.astro
+# erzeugt von tools/export_web.py (npm run daten)
+src/data/site.json
+src/generated/
+public/img/
+public/quellen/

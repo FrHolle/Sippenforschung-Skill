@@ -1,0 +1,14 @@
+# Zeilenenden LF auch beim Klonen unter Windows (core.autocrlf=true): die Werkzeuge vergleichen Dateien beim
+# Aktualisieren eines Projekts, und Datendateien sollen in git nicht als komplett geändert erscheinen.
+*.py    text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+*.mjs   text eol=lf
+*.js    text eol=lf
+*.astro text eol=lf
+*.css   text eol=lf
+*.txt   text eol=lf
+VERSION text eol=lf
+*.jpg   binary
+*.png   binary
+*.pdf   binary

@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import { lines, people, href, linesTitle } from '../lib/data.js';
+const list = Object.values(lines).sort((a, b) => a.k - b.k);
+---
+<Base title="Linien">
+  <h1>{linesTitle(list.length)}</h1>
+  <p class="lead">Der Stammbaum verzweigt sich nach den acht Urgroßeltern – den Eltern der Großeltern. Jede Linie ist einer dieser Zweige mit allen seinen Vorfahren.</p>
+  {list.length === 0 && <p>Die Linien erscheinen, sobald die Urgroßeltern im Stammbaum bekannt sind.</p>}
+  <h2>Väterlicherseits</h2>
+  <div class="grid2">
+    {list.filter((l) => l.k < 12).map((l) => (
+      <a class="card line-card card-link" style={`--c:${l.color}`} href={href.line(l.slug)}>
+        <h3>{l.name}</h3>
+        <p class="small">{l.desc}</p>
+        <p class="small muted">{l.people.length} Vorfahren · beginnt bei {people[l.root].name}</p>
+      </a>
+    ))}
+  </div>
+  <h2>Mütterlicherseits</h2>
+  <div class="grid2">
+    {list.filter((l) => l.k >= 12).map((l) => (
+      <a class="card line-card card-link" style={`--c:${l.color}`} href={href.line(l.slug)}>
+        <h3>{l.name}</h3>
+        <p class="small">{l.desc}</p>
+        <p class="small muted">{l.people.length} Vorfahren · beginnt bei {people[l.root].name}</p>
+      </a>
+    ))}
+  </div>
+</Base>

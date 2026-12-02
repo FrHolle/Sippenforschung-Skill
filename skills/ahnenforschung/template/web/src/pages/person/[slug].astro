@@ -1,0 +1,82 @@
+---
+import Base from '../../layouts/Base.astro';
+import PersonLink from '../../components/PersonLink.astro';
+import Record from '../../components/Record.astro';
+import Pedigree from '../../components/Pedigree.astro';
+import MobileTree from '../../components/MobileTree.astro';
+import { people, lineByK, records, dateKey, href, statusClass } from '../../lib/data.js';
+
+export function getStaticPaths() {
+  return Object.keys(people).map((slug) => ({ params: { slug } }));
+}
+const p = people[Astro.params.slug];
+const line = p.line ? lineByK[p.line] : null;
+const recs = [...new Set(p.records)].filter((r) => records[r]).sort((a, b) => dateKey(records[a].date) - dateKey(records[b].date));
+const path = [...p.path].reverse().filter(Boolean);
+---
+<Base title={p.name} description={`${p.name} ${p.years} – ${p.rel}`}>
+  <div class="crumbs">
+    {path.map((s, i) => <>{i > 0 && <span>→</span>}{s === p.slug ? <span>{people[s].name}</span> : <a href={href.person(s)}>{people[s].name.split(' ')[0]} {people[s].years}</a>}</>)}
+  </div>
+  <h1>{p.name}</h1>
+  <div class="chips">
+    {p.years && <span class="chip">{p.years}</span>}
+    <span class="chip">{p.rel}</span>
+    {line && <a class="chip" href={href.line(line.slug)}><span class="dot" style={`background:${line.color}`}></span>Linie {line.name}</a>}
+    {p.confession && <span class="chip">{p.confession}</span>}
+    <span class={`chip ${statusClass(p.st)}`}>{p.status}</span>
+  </div>
+
+  {p.also.length > 0 && (
+    <p class="note">Zweimal im Stammbaum (Ahnenschwund): Vorfahr über {p.children.map((c, i) => <>{i > 0 && ' und über '}<PersonLink slug={c} /></>)}.
+      Ein zweites Mal als {p.also.map((a) => a.rel).join(', ')}.</p>
+  )}
+  {p.facts.length > 0 && <ul class="facts">{p.facts.map((f) => <li>{f}</li>)}</ul>}
+  {p.note && <p class="note">{p.note}</p>}
+
+  <h2>Familie</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Eltern</h3>
+      <p>Vater: {p.father ? <PersonLink slug={p.father} /> : <span class="muted">{p.fatherUnknown ? 'nicht genannt (uneheliches Kind)' : 'noch unbekannt'}</span>}<br />
+        Mutter: {p.mother ? <PersonLink slug={p.mother} /> : <span class="muted">noch unbekannt</span>}</p>
+      {p.family && <p class="small"><a href={href.family(p.family)}>Familie, aus der er/sie stammt →</a></p>}
+    </div>
+    {p.child && (
+      <div class="card">
+        <h3>{p.sex === 'M' ? 'Ehefrau' : 'Ehemann'} und Kind in der Linie</h3>
+        <p>{p.spouse ? <PersonLink slug={p.spouse} /> : <span class="muted">{p.sex === 'F' && people[p.child]?.fatherUnknown ? 'Vater des Kindes nicht genannt' : 'Partner unbekannt'}</span>}<br />
+          {p.children.length > 1 ? 'Kinder' : 'Kind'}: {p.children.map((c, i) => <>{i > 0 && ', '}<PersonLink slug={c} /></>)}</p>
+        {p.ownFamily && <p class="small"><a href={href.family(p.ownFamily)}>Ihre Familie →</a></p>}
+      </div>
+    )}
+  </div>
+
+  {p.side.length > 0 && (
+    <>
+      <h2>Verwandte außerhalb der direkten Linie</h2>
+      <div class="grid2">
+        {p.side.map((s) => (
+          <div class="card"><h3>{s.name}</h3><p class="small">{s.text}</p>
+            {s.records.length > 0 && <p class="small">Einträge: {s.records.filter((r) => records[r]).map((r, i) => <>{i > 0 && ' · '}<a href={href.record(r)}>{records[r].date}</a></>)}</p>}
+          </div>
+        ))}
+      </div>
+    </>
+  )}
+
+  <h2>Vorfahren</h2>
+  <div class="only-desktop"><Pedigree k={p.k} /></div>
+  <div class="only-mobile"><MobileTree k={p.k} /></div>
+
+  {p.docs.length > 0 && (
+    <>
+      <h2>Familiendokumente</h2>
+      <div class="docs">{p.docs.map((d) => <figure><a href={`/img/${d.img}.jpg`} target="_blank" rel="noopener"><img src={`/img/${d.img}.jpg`} alt={d.caption} loading="lazy" /></a><figcaption>{d.caption}</figcaption></figure>)}</div>
+    </>
+  )}
+
+  <h2>Einträge</h2>
+  {recs.length ? <div class="recs">{recs.map((r) => <Record id={r} showPeople exclude={p.slug} />)}</div>
+    : <p class="muted">Zu dieser Person gibt es noch keinen eigenen Eintrag – die Angaben stammen aus den Einträgen ihrer Kinder{p.st === 'fam' ? ' oder von der Familie' : ''}.</p>}
+</Base>

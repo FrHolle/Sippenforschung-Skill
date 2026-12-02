@@ -1,0 +1,14 @@
+{
+ "titel": "",
+ "beschreibung": "",
+ "fusszeile": "Erforscht in Kirchenbüchern, Standesamtsregistern und Archiven",
+ "kontakt": {"name": "", "email": ""},
+ "startseite": {
+  "ueberschrift": "",
+  "absaetze": [],
+  "foto": "",
+  "foto_beschreibung": ""
+ },
+ "geschichte": {"menu": "", "linie": 8, "schaltflaeche": ""},
+ "wissenswertes_auf_startseite": []
+}

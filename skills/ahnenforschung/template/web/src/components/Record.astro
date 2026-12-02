@@ -1,0 +1,39 @@
+---
+import { records, href } from '../lib/data.js';
+import PersonLink from './PersonLink.astro';
+const { id, showPeople = false, exclude, open = false } = Astro.props;
+const r = records[id];
+---
+{r && (
+  <article class="rec">
+    <div>
+      <div class="meta"><span class="kind">{r.kindName}</span>{r.date} · {r.archive && r.volume ? r.volume : r.vdesc}{r.scan ? ` · Bild ${r.scan}` : ""}{r.confession ? ` · ${r.confession}` : ""}</div>
+      <div class="title"><a href={href.record(r.key)}>{r.title}</a></div>
+      <div class="small">{r.summary}</div>
+      {showPeople && r.people.filter((s) => s !== exclude).length > 0 && (
+        <div class="small muted">Betrifft: {r.people.filter((s) => s !== exclude).map((s, i) => <>{i > 0 && ', '}<PersonLink slug={s} /></>)}</div>
+      )}
+    </div>
+    {r.img && (
+      <a class="scan" href={r.full ? `/quellen/${r.key}.jpg` : `/img/${r.key}.jpg`} target="_blank" rel="noopener">
+        <span class="hl-wrap">
+          <img src={`/img/${r.key}.jpg`} alt={`Ausschnitt des Eintrags: ${r.title}`} loading="lazy" />
+          {r.boxes.map(([x0, y0, x1, y1]) => <span class="hl" style={`left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`}></span>)}
+        </span>
+      </a>
+    )}
+    {r.orig && (
+      <details class="transcript" open={open}>
+        <summary>Originaltext und Übertragung</summary>
+        <div class="tr-grid">
+          <div><h4>Transkription</h4><p class="tr-orig">{r.orig}</p></div>
+          <div><h4>Übertragung und Erläuterung</h4><p class="tr-cs">{r.tr}</p></div>
+        </div>
+      </details>
+    )}
+    <div class="links">
+      {r.full && <a href={`/quellen/${r.key}.jpg`} target="_blank" rel="noopener">Volle Auflösung</a>}
+      {r.url && <a href={r.url} target="_blank" rel="noopener">Bild bei {r.portal}</a>}
+    </div>
+  </article>
+)}

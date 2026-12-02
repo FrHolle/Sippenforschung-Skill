@@ -1,0 +1,14 @@
+{
+  "name": "ahnenforschung-skill",
+  "description": "Skill für Claude Code: Ahnenforschung mit deutschen Kirchenbüchern und lokale Familien-Website.",
+  "owner": {
+    "name": "Deutscher Fork von rodokmen-skill"
+  },
+  "plugins": [
+    {
+      "name": "ahnenforschung",
+      "source": "./",
+      "description": "Ahnenforschung mit evangelischen und katholischen Kirchenbüchern und lokale Familien-Website – Begleiter für Einsteiger (deutsch)."
+    }
+  ]
+}

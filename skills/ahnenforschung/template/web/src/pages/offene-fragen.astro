@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { issues, config } from '../lib/data.js';
+import { Content as Anfragen } from '../generated/anfragen.md';
+---
+<Base title="Offene Fragen">
+  <h1>Was wir noch suchen</h1>
+  <p class="lead">Offene Fragen und Hypothesen. Wenn Sie aus der Familienerinnerung oder aus Dokumenten etwas dazu wissen, melden Sie sich{config.kontakt?.email ? <> unter <a href={`mailto:${config.kontakt.email}`}>{config.kontakt.email}</a></> : ' bei der Person, die diese Chronik führt'}.</p>
+  <h2>Offene Fragen</h2>
+  <div class="grid2">
+    {issues.filter((i) => !i.text.startsWith('Gelöst')).map((i) => (
+      <div class="card">
+        <h3>{i.title}</h3>
+        <p class="small"><span class={`chip ${i.text.startsWith('Gelöst') ? 'st-doc' : i.text.startsWith('Hypothese') ? 'st-prob' : 'st-unk'}`}>{i.text.split(':')[0]}</span> {i.text.slice(i.text.indexOf(':') + 1)}</p>
+      </div>
+    ))}
+  </div>
+  <h2>Quellen außerhalb der Online-Kirchenbücher</h2>
+  <div class="prose small"><Anfragen /></div>
+  <p><a href="/tagebuch/">Rechercheprotokoll – alle Suchen, auch die erfolglosen →</a></p>
+</Base>

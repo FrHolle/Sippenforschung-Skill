@@ -1,0 +1,33 @@
+{
+ "titel": "Familienchronik Rieger und Hofmann",
+ "beschreibung": "Die Familien Rieger, Kienzle, Bauer und Haug aus Württemberg, Hofmann und Maier aus Oberschwaben und Wagner aus Schlesien. (Beispiel – erfundene Familie.)",
+ "fusszeile": "Erforscht in Kirchenbüchern (Archion, Matricula) und Standesamtsregistern – Beispiel, alle Angaben erfunden",
+ "kontakt": {
+  "name": "Lena",
+  "email": ""
+ },
+ "startseite": {
+  "ueberschrift": "Schmiede, Weingärtner und Bauern – evangelisch und katholisch",
+  "absaetze": [
+   "1798 heiratete der Schmiedgeselle Johann Friedrich Rieger aus Mettingen in Esslingen ein. Seine Nachkommen schmiedeten im Haus Nr. 12 fünf Generationen lang.",
+   "Die Mutterseite ist katholisch: Bauern in Ochsenhausen in Oberschwaben. 1952 heiratete dort ein Hofmann die evangelische Erika Wagner, die 1946 aus Schlesien gekommen war. Jede Angabe verweist auf den Eintrag im Kirchenbuch."
+  ],
+  "foto": "",
+  "foto_beschreibung": ""
+ },
+ "geschichte": {
+  "menu": "Geschichte der Rieger",
+  "linie": 8,
+  "schaltflaeche": ""
+ },
+ "wissenswertes_auf_startseite": [
+  {
+   "titel": "Fünf Generationen im Haus Nr. 12",
+   "text": "Die Rieger schmiedeten in Esslingen von 1798 bis in die 1940er-Jahre im selben Haus."
+  },
+  {
+   "titel": "Eine Mischehe 1952",
+   "text": "Evangelische Braut aus Schlesien, katholischer Bräutigam aus Oberschwaben – die Kinder wurden katholisch."
+  }
+ ]
+}
