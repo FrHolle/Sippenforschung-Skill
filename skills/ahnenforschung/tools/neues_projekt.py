@@ -3,7 +3,9 @@
 
 Aufruf: python3 <skill>/tools/neues_projekt.py <zielordner> [--beispiel]
   --beispiel     kopiert auch die erfundenen Beispieldaten (Familie Rieger/Hofmann, evangelisch und katholisch),
-                 damit die Website sofort ausprobiert werden kann
+                 damit die Website sofort ausprobiert werden kann. Nur zum Anschauen, nie als eigenes Projekt:
+                 eigenes CLAUDE.md („Beispiel – hier nicht forschen“) und Vorschau auf Port 4322 statt 4321,
+                 damit sie die Vorschau des eigenen Projekts nicht blockiert
        python3 <skill>/tools/neues_projekt.py <projektordner> --erledigt <datei> [--erledigt <datei> …]
   --erledigt     nach manueller Übernahme von Vorlagenänderungen (Datei „zur Prüfung“, z. B. web/stil.css)
                  die neue Vorlagenversion als Grundlage speichern; die Datei im Projekt bleibt unverändert und wird
@@ -45,6 +47,7 @@ SKIP = ("node_modules", "__pycache__")
 VORLAGE = ".skill_vorlage"   # Kopie der Vorlage, aus der das Projekt entstand (Grundlage der Drei-Wege-Aktualisierung)
 OFFEN = "offen.json"         # in .skill_vorlage/: Vorschläge aus Konflikten, die auf --erledigt warten
 IMMER_VORLAGE = set()   # Dateien, die nie zusammengeführt, sondern immer neu aus der Vorlage genommen werden
+PORT, PORT_BEISPIEL = 4321, 4322   # Vorschau eigenes Projekt / Beispiel (verschieden, damit sich beide nicht blockieren)
 OHNE_GROSSKLEIN = os.name == "nt" or sys.platform == "darwin"   # Dateisystem unterscheidet meist keine Groß-/Kleinschreibung
 
 
@@ -397,12 +400,14 @@ def main():
         # Vorschau in Claude Desktop: dasselbe Python wie hier (unter Windows ist „python3“ oft nur ein Platzhalter)
         schreib(launch, (json.dumps({"version": "0.0.1", "configurations": [{
             "name": "website", "runtimeExecutable": sys.executable,
-            "runtimeArgs": ["-I", "-X", "utf8", "tools/website.py", "--vorschau"], "port": 4321}]},
+            "runtimeArgs": ["-I", "-X", "utf8", "tools/website.py", "--vorschau"]
+            + (["--port", str(PORT_BEISPIEL)] if beispiel else []),
+            "port": PORT_BEISPIEL if beispiel else PORT}]},
             ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     for name in ("CLAUDE.md", ".gitignore", ".gitattributes", "notizen_fuer_skill.md"):
         out = os.path.join(dst, name)
         if not os.path.lexists(out) and not ausserhalb(dst, out) and not kollision(dst, out):
-            copy(os.path.join(SKILL, "template", name), out)
+            copy(os.path.join(SKILL, "template", "CLAUDE_beispiel.md" if beispiel and name == "CLAUDE.md" else name), out)
     einstellungen(dst)
     if not kollision(dst, os.path.join(dst, ".skill_version")):   # SKILL.md bietet danach die Aktualisierung an
         schreib(os.path.join(dst, ".skill_version"), lies(os.path.join(SKILL, "VERSION")))
@@ -424,6 +429,9 @@ def main():
     if erg["konflikt"] or erg["entfernt"]:
         print("Wird bei jeder Aktualisierung gemeldet, bis es erledigt ist. Nach manueller Übernahme ausführen:\n"
               f"  python3 -I {os.path.abspath(__file__)} {dst} --erledigt <datei> [--erledigt <datei> …]")
+    if beispiel:
+        print(f"Das ist das BEISPIEL (erfundene Familie) – nur zum Anschauen. Vorschau: python3 -I tools/website.py --vorschau"
+              f" --port {PORT_BEISPIEL}  →  http://localhost:{PORT_BEISPIEL}/ (danach beenden). Geforscht wird im eigenen Projekt.")
     if any(f.startswith("web/") for k in ("ueberschrieben", "gesichert", "zusammengefuehrt") for f in erg[k]):
         print("Danach die Website neu bauen: python3 -I tools/website.py")
 

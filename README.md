@@ -130,16 +130,17 @@ Danach Claude Code neu starten. Bitte nur **eine** Variante nutzen (Plugin **ode
 3. **Künftig Claude Code direkt im Projektordner öffnen** (`cd ~/Ahnenforschung && claude` bzw. in der App diesen Ordner
    wählen). Claude liest, wo Sie aufgehört haben, und macht weiter.
 
-Erst einmal sehen, wie die Website aussieht? Sagen Sie: *„Zeig mir die Beispiel-Website.“* Claude legt ein Projekt mit
-der erfundenen Familie Rieger/Hofmann an (evangelisch in Württemberg, katholisch in Oberschwaben, Flüchtlinge aus
-Schlesien) und startet die Vorschau. Von Hand:
+Erst einmal sehen, wie die Website aussieht? Sagen Sie: *„Zeig mir auch die Beispiel-Website.“* Claude legt zuerst Ihr
+eigenes Projekt an und **zusätzlich** daneben ein Beispiel mit der erfundenen Familie Rieger/Hofmann (evangelisch in
+Württemberg, katholisch in Oberschwaben, Flüchtlinge aus Schlesien) und startet dessen Vorschau auf Port 4322 – so
+blockiert sie die Vorschau Ihres eigenen Projekts (4321) nicht. Im Beispielordner wird nicht geforscht. Von Hand:
 ```bash
 python3 -I ~/.claude/skills/ahnenforschung/tools/neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel
 ```
 ```bash
-cd ~/Ahnenforschung-Beispiel && python3 -I tools/website.py --vorschau
+cd ~/Ahnenforschung-Beispiel && python3 -I tools/website.py --vorschau --port 4322
 ```
-Dann http://localhost:4321 öffnen. Oder ohne Server: Doppelklick auf `~/Ahnenforschung-Beispiel/website/index.html` –
+Dann http://localhost:4322 öffnen (mit Strg+C beenden). Oder ohne Server: Doppelklick auf `~/Ahnenforschung-Beispiel/website/index.html` –
 dieser Ordner ist auch die Fassung zum Weitergeben.
 
 ## Ablauf

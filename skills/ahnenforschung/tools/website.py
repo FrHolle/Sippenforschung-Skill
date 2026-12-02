@@ -785,6 +785,21 @@ def baue():
     return s
 
 
+def belegt_von(port):
+    """Titel der Website, die schon auf dem Port läuft (z. B. die Vorschau des Beispiels) – als Text für die Meldung."""
+    import urllib.request
+    try:
+        ohne_proxy = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with ohne_proxy.open(f"http://127.0.0.1:{port}/", timeout=2) as r:
+            m = re.search(rb"<title>(.*?)</title>", r.read(200000), re.S | re.I)
+    except Exception:   # kein Webserver, keine Antwort – dann ohne Titel melden
+        return ""
+    if not m:
+        return ""
+    titel = html.unescape(m.group(1).decode("utf-8", "replace")).strip()
+    return f" Dort läuft schon eine Website: „{titel}“ (vielleicht die Vorschau eines anderen Projekts, z. B. des Beispiels)."
+
+
 def vorschau(port):
     import functools, http.server, socketserver
 
@@ -833,7 +848,8 @@ def vorschau(port):
     try:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     except OSError as e:
-        sys.exit(f"FEHLER: Port {port} ist belegt ({e}) – läuft die Vorschau schon? Sonst: --port 8000")
+        sys.exit(f"FEHLER: Port {port} ist belegt ({e}).{belegt_von(port)} Diese Vorschau zuerst beenden "
+                 f"(oder: --port 8000) – sonst zeigt http://localhost:{port}/ weiter die andere Website.")
     print(f"Vorschau: http://localhost:{port}/  (beenden mit Strg+C; nach Datenänderungen website.py erneut ausführen, "
           "die Vorschau zeigt dann den neuen Stand)", flush=True)
     try:

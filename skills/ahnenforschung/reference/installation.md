@@ -55,14 +55,25 @@ Taste **Druck** bzw. das Bildschirmfoto-Werkzeug der Oberfläche; Datei nach `ar
 vergrößern, dass der Eintrag den Bildschirm füllt.
 
 ## Projekt anlegen
-1. Fragen, wo das Projekt liegen soll (Vorschlag `~/Ahnenforschung`, Windows `C:\Users\<name>\Ahnenforschung`), und anlegen:
-   `python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`.
-   Will der Nutzer zuerst sehen, wie die Website aussieht, daneben ein Beispiel anlegen:
-   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dann dort `python3 -I tools/website.py --vorschau`
-   (im Hintergrund) und den Link http://localhost:4321 schicken.
-2. Im Projekt `git init` und erste Speicherung (git = Versionsgeschichte, falls etwas schiefgeht). Empfehlen, Claude Code
-   künftig **aus diesem Ordner** zu starten (`CLAUDE.md` sorgt dafür, dass es nahtlos weitergeht).
-3. In `daten/STAND.md` „Für wen“, Herkunftsregionen, Konfessionen und Zugänge ausfüllen, in `daten/web.json` den Titel
-   („Familienchronik Rieger“), sobald der Familienname der Ausgangsperson bekannt ist.
-4. Das Projekt enthält Familiendaten: nur in ein **privates** Repository hochladen, wenn überhaupt – nicht nötig, git
+**Das eigene Projekt kommt immer zuerst** – auch wenn der Nutzer als Erstes „zeig mir die Website“ oder „wie sieht das
+aus?“ schreibt. Ein Beispiel allein ist kein Anfang: Wer nur das Beispiel sieht, hat danach kein eigenes Projekt.
+1. Ordner wählen: Ist der Arbeitsordner der Sitzung leer oder schon für die Ahnenforschung gedacht (z. B.
+   `~/Ahnenforschung`), **dort** anlegen, ohne lange zu fragen. Sonst fragen (Vorschlag `~/Ahnenforschung`, Windows
+   `C:\Users\<name>\Ahnenforschung`). Anlegen: `python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>` (ohne `--beispiel`).
+2. Im Projekt `git init` und erste Speicherung (git = Versionsgeschichte, falls etwas schiefgeht). Empfehlen, Claude
+   künftig **aus diesem Ordner** zu starten (Claude-Desktop-App: diesen Ordner öffnen; `CLAUDE.md` sorgt dafür, dass es
+   nahtlos weitergeht).
+3. Will der Nutzer sehen, wie die Website am Ende aussieht, **zusätzlich** ein Beispiel daneben anlegen:
+   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dort `python3 -I tools/website.py --vorschau --port 4322`
+   im Hintergrund starten und http://localhost:4322 schicken. Dazu sagen: „Das ist eine erfundene Beispielfamilie – Ihre
+   eigene entsteht in <ordner>.“ Das Beispiel hat ein eigenes `CLAUDE.md`, das Weiterforschen dort verhindert, und den
+   Port 4322, damit es die Vorschau des eigenen Projekts (4321) nicht blockiert. Nach dem Anschauen die Vorschau
+   **beenden** (Hintergrundprozess stoppen) und **ohne erneut um Erlaubnis zu fragen** im eigenen Projekt mit dem
+   nächsten Schritt weitermachen.
+4. In `daten/STAND.md` „Für wen“, Herkunftsregionen, Konfessionen und Zugänge ausfüllen, in `daten/web.json` den Titel
+   („Familienchronik <Familienname>“), sobald der Familienname der Ausgangsperson bekannt ist. Dann Phase 1.
+   `tools/kontrolle.py` meldet in einem frischen Projekt nur „Noch keine Personen“ – das ist richtig, kein Fehler.
+5. Meldet `website.py --vorschau` „Port 4321 ist belegt“, nennt es den Titel der Website, die dort läuft. Ist es eine
+   andere (etwa das Beispiel), diesen Hintergrundprozess beenden – sonst zeigt localhost:4321 weiter die falsche Familie.
+6. Das Projekt enthält Familiendaten: nur in ein **privates** Repository hochladen, wenn überhaupt – nicht nötig, git
    funktioniert auch rein lokal.

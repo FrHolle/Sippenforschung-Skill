@@ -109,6 +109,58 @@ class TestKontrolle(Projekt):
         self.assertIn("Komma", r.stderr)
 
 
+class TestEigenesProjektUndBeispiel(Projekt):
+    """Eigenes Projekt und Beispiel dürfen sich nicht in die Quere kommen (Port, CLAUDE.md, Kontrolle)."""
+    def setUp(self):
+        super().setUp()   # self.p = Beispiel
+        self.eigen = os.path.join(self.tmp, "eigen")
+        run(os.path.join(TOOLS, "neues_projekt.py"), self.eigen)
+
+    def launch(self, p):
+        return json.load(open(os.path.join(p, ".claude", "launch.json"), encoding="utf-8"))["configurations"][0]
+
+    def test_ports_und_claude_md(self):
+        self.assertEqual(self.launch(self.eigen)["port"], 4321)
+        self.assertNotIn("--port", self.launch(self.eigen)["runtimeArgs"])
+        b = self.launch(self.p)
+        self.assertEqual(b["port"], 4322)
+        self.assertEqual(b["runtimeArgs"][-2:], ["--port", "4322"])
+        self.assertIn("nur zum Anschauen", open(os.path.join(self.p, "CLAUDE.md"), encoding="utf-8").read())
+        eigen = open(os.path.join(self.eigen, "CLAUDE.md"), encoding="utf-8").read()
+        self.assertIn("Dort weitermachen, wo aufgehört wurde", eigen)
+        self.assertNotIn("Beispiel", eigen)
+        self.assertIn("Beispiel", json.load(open(os.path.join(self.p, "daten", "web.json"), encoding="utf-8"))
+                      ["startseite"]["absaetze"][0])
+
+    def test_frisches_projekt_ohne_fehler(self):
+        r = run(os.path.join(self.eigen, "tools", "kontrolle.py"), cwd=self.eigen)
+        self.assertIn("Noch keine Personen", r.stdout)
+        self.assertNotIn("FEHLER", r.stdout)
+
+    def test_belegter_port_nennt_die_andere_website(self):
+        import socket, time, urllib.request
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        proc = subprocess.Popen(PY + [os.path.join(self.p, "tools", "website.py"), "--vorschau", "--port", str(port)],
+                                cwd=self.p, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(60):
+                try:
+                    urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5)
+                    break
+                except OSError:
+                    time.sleep(0.25)
+            r = self.tool("website.py", "--vorschau", "--port", str(port), check=False)   # zweite Vorschau, gleicher Port
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn("ist belegt", r.stderr)
+            self.assertIn("Rieger", r.stderr)   # Titel der Beispiel-Website
+        finally:
+            proc.terminate()
+            proc.wait(10)
+
+
 class TestEintragen(Projekt):
     def test_neuer_eintrag_und_beleg(self):
         e = os.path.join(self.p, "arbeit", "e.json")

@@ -54,8 +54,9 @@ Bash-Skripte, die nur unter Linux liefen.
 
 ## Phase 0 – Vorbereitung (einmalig)
 **Zuerst `reference/installation.md` lesen** und danach vorgehen: Werkzeuge prüfen mit `python3 -I SKILL_DIR/tools/umgebung.py`
-(Python ≥ 3.9, Pillow oder ImageMagick, git – mehr braucht es nicht; fehlt viel → Einrichtungsprogramm aus dem README vorschlagen), Windows-Besonderheiten, Browser, Projekt anlegen (`python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`,
-optional zusätzlich ein Beispielprojekt mit `--beispiel`), `git init`, „Für wen“ in `STAND.md` und Titel der Website.
+(Python ≥ 3.9, Pillow oder ImageMagick, git – mehr braucht es nicht; fehlt viel → Einrichtungsprogramm aus dem README vorschlagen), Windows-Besonderheiten, Browser, **immer zuerst das eigene Projekt** anlegen
+(`python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`, auch wenn zuerst nach der Website gefragt wird; ein Beispiel mit
+`--beispiel` nur zusätzlich, Vorschau dort auf Port 4322 und danach beenden), `git init`, „Für wen“ in `STAND.md` und Titel der Website.
 **Frag nach Herkunftsregionen und Konfessionen** der vier Großelternfamilien – davon hängt ab, welche Archive in Frage
 kommen (`reference/archive.md`). Trag sie in `STAND.md` ein, ebenso vorhandene Zugänge (Archion-Pass, Ancestry, MyHeritage).
 
@@ -242,7 +243,7 @@ Auflösung), `dokumente/` (Originale der Familie), `arbeit/` (nicht auf die Webs
 ## Werkzeuge (`tools/`, aus dem Projektordner `python3 -I tools/<werkzeug>`; Optionen zeigt `--help`)
 | Werkzeug | Wofür |
 |---|---|
-| `neues_projekt.py` | Projekt anlegen oder aktualisieren (`--beispiel` = erfundene Beispielfamilie) |
+| `neues_projekt.py` | Projekt anlegen oder aktualisieren (`--beispiel` = erfundene Beispielfamilie, nur zum Anschauen) |
 | `version.py` | Version von Skill und Projekt vergleichen |
 | `umgebung.py` | prüft Python, Bilder (Pillow/ImageMagick) und git; letzte Zeile `ALLES_DA` oder `FEHLT: …` |
 | `eintragen.py` | Einträge in `daten/*.json`, Personen (`person`) und Belege `r` (`beleg`) in `personen.json` schreiben |
