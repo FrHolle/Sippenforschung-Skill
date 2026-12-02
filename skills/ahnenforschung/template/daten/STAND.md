@@ -12,7 +12,7 @@ dann das Ende von `rechercheprotokoll.md` und den Abschnitt „In Arbeit“.
 ## Wo was steht
 | Datei | Inhalt |
 |---|---|
-| `daten/personen.py` | Direkte Vorfahren nach Kekule-Nummer + Linien, Seitenverwandte, offene Fragen, Hypothesen. |
+| `daten/personen.json` | Direkte Vorfahren nach Kekule-Nummer + Linien, Seitenverwandte, offene Fragen, Hypothesen. |
 | `daten/eintraege.json` | Jeder verwendete Eintrag aus Kirchenbuch oder Register (Schlüssel = Bildname). |
 | `daten/buecher.json` | Kirchenbücher und Register (Archiv, Signatur, Konfession, Link). |
 | `daten/transkriptionen.json` | Transkription und Übertragung jedes Eintrags. |
@@ -25,10 +25,10 @@ dann das Ende von `rechercheprotokoll.md` und den Abschnitt „In Arbeit“.
 | `ausschnitte/`, `quellen/` | Ausschnitte der Einträge für die Website (1800 px) und in voller Auflösung. |
 | `dokumente/` | Familiendokumente und Fotos vom Nutzer (Originale). |
 | `arbeit/` | Arbeitsdateien (Bildschirmfotos, Kontrollbilder) – nicht auf die Website. |
-| `web/` | Familien-Website. `cd web && npm run vorschau` (Daten + Bauen + Vorschau); nach Datenänderungen genügt `npm run daten && npm run build`. Zum Weitergeben: `npm run offline` → Ordner `website/`. |
+| `web/`, `website/` | Gestaltung der Website / fertige Website. `python3 -I tools/website.py` baut `website/` (Doppelklick auf `index.html`), mit `--vorschau` zusätzlich http://localhost:4321. Weitergeben: Ordner `website/`. |
 
 ## Regeln
-1. Bevor ich etwas als neu melde, durchsuche ich `personen.py`, `eintraege.json` und `rechercheprotokoll.md` (Name, Ort, Jahr).
+1. Bevor ich etwas als neu melde, durchsuche ich `personen.json`, `eintraege.json` und `rechercheprotokoll.md` (Name, Ort, Jahr).
 2. Eine Angabe ist „belegt“ (doc) nur, wenn ich sie direkt auf dem Bild gelesen habe. Lesungen von Helfern prüfe ich selbst.
 3. Jede Suche (auch erfolglos) kommt ins `rechercheprotokoll.md`.
 4. Unsichere Lesungen markiere ich mit (?) – ich ergänze nichts aus der Vorstellung.

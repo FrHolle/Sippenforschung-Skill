@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Anregungen für „Wissenswertes“: geht daten/personen.py durch und listet Dinge, aus denen oft schöne Geschichten werden.
+"""Anregungen für „Wissenswertes“: geht daten/personen.json durch und listet Dinge, aus denen oft schöne Geschichten werden.
 
 Aufruf (aus dem Projektordner): python3 -I tools/ideen.py [projektordner]
 
@@ -12,6 +12,8 @@ Das sind nur ANREGUNGEN aus den Daten – jede im Eintrag prüfen (Daten sind of
 Geschichte in daten/wissenswertes.md schreiben (siehe reference/geschichten.md).
 """
 import datetime, os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stamm  # noqa: E402 – daten/personen.json
 if sys.argv[1:2] in (["-h"], ["--help"]):   # Hilfe statt Absturz
     sys.exit(__doc__.strip())
 from collections import defaultdict
@@ -35,9 +37,8 @@ HEIRAT = ("⚭", "×")
 
 
 def load():
-    ns = {}
-    exec(open(os.path.join(ROOT, "daten", "personen.py"), encoding="utf-8-sig").read(), ns)
-    return ns["P"], ns.get("LINIEN", {}), ns.get("GLEICH", {})
+    ns = stamm.lade_oder_ende(os.path.join(ROOT, "daten"))
+    return ns["P"], ns["LINIEN"], ns["GLEICH"]
 
 
 UNGENAU = re.compile(r"^\S\s*(?:\S+\s+)?(?:vor|nach|zwischen|um|ca\.?|etwa|spätestens|frühestens)\b", re.I)

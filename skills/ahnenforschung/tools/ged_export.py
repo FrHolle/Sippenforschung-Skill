@@ -12,7 +12,7 @@ Aufruf (aus dem Projektordner, unter Windows `python -I -X utf8 tools/ged_export
   … --mit-lebenden      auch Angaben Lebender und kürzlich Verstorbener – nur auf ausdrücklichen Wunsch des Nutzers
                         (Claude fragt vorher); wer die Datei hochlädt, gibt die Daten an den Dienst; nie ins Web
 
-Liest daten/personen.py, eintraege.json, buecher.json, transkriptionen.json, orte.json, dokumente.json und Bilder
+Liest daten/personen.json, eintraege.json, buecher.json, transkriptionen.json, orte.json, dokumente.json und Bilder
 aus ausschnitte/ (mit --ordner aus quellen/ in voller Auflösung). Familien ergeben sich aus den Kekule-Nummern,
 Fakten (`* 14.2.1890 Esslingen Hausnr. 12`) werden zu GEDCOM-Ereignissen, `kon` zu RELI.
 Ein Kirchenbucheintrag wird beim Ereignis nur zitiert, wenn Art und Jahr passen (die Taufe des Sohnes in `r` des
@@ -20,6 +20,8 @@ Vaters ist nicht die Geburt des Vaters); sonst bei der Person. Lebende bleiben n
 als 30 Jahren Verstorbene als „Geschützte Person“ (ohne Angaben) im Baum. Am Ende eine Zusammenfassung.
 """
 import datetime, json, os, re, shutil, sys, unicodedata, zipfile
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stamm  # noqa: E402 – daten/personen.json
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(TOOLS)
@@ -60,11 +62,7 @@ def jload(name, default):
 
 
 def load_people():
-    ns = {}
-    exec(open(os.path.join(DATEN, "personen.py"), encoding="utf-8-sig").read(), ns)
-    for name, default in (("P", {}), ("NEBEN", []), ("GLEICH", {})):
-        ns.setdefault(name, default)
-    return ns
+    return stamm.lade_oder_ende(DATEN)
 
 
 def placeholder(p):
@@ -299,7 +297,7 @@ class Export:
         keep = set(self.P)
         if self.root:
             if self.root not in self.P:
-                sys.exit(f"--wurzel {self.root}: diese Person gibt es nicht in daten/personen.py")
+                sys.exit(f"--wurzel {self.root}: diese Person gibt es nicht in daten/personen.json")
             keep = {k for k in self.P if k >> max(0, k.bit_length() - self.root.bit_length()) == self.root}
             keep |= {c for a, c in self.GLEICH.items() if a in keep}
         self.keep = {k for k in keep if k not in self.GLEICH and not placeholder(self.P[k])}
@@ -583,7 +581,7 @@ def main(argv=None):
         print(f"Datum nicht umgewandelt (als Text übernommen), {len(ex.unparsed)}: " + "; ".join(ex.unparsed[:8]))
     if ex.unclear:
         print(f"Heiraten ohne erkennbaren Ort (Ort und Partner ohne Komma; Text als Notiz), {len(ex.unclear)} – in "
-              "daten/personen.py zu „⚭ Datum Ort, Partner“ ändern und erneut exportieren: " + "; ".join(ex.unclear[:8]))
+              "daten/personen.json zu „⚭ Datum Ort, Partner“ ändern und erneut exportieren: " + "; ".join(ex.unclear[:8]))
     if ex.living:
         print("ACHTUNG: Export MIT Lebenden. Nur an Stellen weitergeben, mit denen die Betroffenen einverstanden sind; nie auf die Website.")
         if any(w in out for w in WOLKE):

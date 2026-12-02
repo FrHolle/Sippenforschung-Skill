@@ -23,7 +23,7 @@ im 19. Jh. zunehmend deutsch, Vordrucke mit Spalten):
   **Liber confirmatorum** (Firmungen – Firmung meist mit 7–14 Jahren, oft nur Namen), **Status animarum** (Seelenbeschreibung,
   Haushalt für Haushalt) und **Familienbücher** (vor allem 19./20. Jh., in manchen Bistümern).
 - **Dispensen** bei Verwandtschaft (Blutsverwandtschaft „consanguinitas in 3° gradu“, Schwägerschaft „affinitas“),
-  bei Aufgebotsbefreiung oder Trauung in geschlossenen Zeiten (Advent, Fastenzeit) – Hinweis auf **Ahnenschwund** (`GLEICH`).
+  bei Aufgebotsbefreiung oder Trauung in geschlossenen Zeiten (Advent, Fastenzeit) – Hinweis auf **Ahnenschwund** (`gleich`).
 - **Patenschaft:** „Patrini/Levantes: …“; bei Mädchen oft Patin gleichen Vornamens.
 
 **Standesamtsregister** (ab 1876, Preußen ab Oktober 1874): **Geburtsregister, Heiratsregister, Sterberegister** auf

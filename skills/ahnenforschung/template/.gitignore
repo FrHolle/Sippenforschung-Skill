@@ -5,14 +5,5 @@ __pycache__/
 Thumbs.db
 desktop.ini
 *.zip
-# Website – Abhängigkeiten, Build und alles, was `npm run daten` erzeugt
-web/node_modules/
-web/dist/
-web/dist-offline/
-web/.astro/
-web/src/data/site.json
-web/src/generated/
-web/public/img/
-web/public/quellen/
-# Offline-Ausgabe der Website (npm run offline) – zum Weitergeben, nicht ins git
+# Fertige Website (python3 -I tools/website.py) – zum Weitergeben, nicht ins git; entsteht jederzeit neu aus den Daten
 website/

@@ -12,3 +12,8 @@ VERSION text eol=lf
 *.jpg   binary
 *.png   binary
 *.pdf   binary
+# Windows-Einrichtung: CRLF (cmd.exe und Windows PowerShell 5.1), Linux-Skript: LF
+*.ps1   text eol=crlf
+*.cmd   text eol=crlf
+*.sh    text eol=lf
+*.yml   text eol=lf

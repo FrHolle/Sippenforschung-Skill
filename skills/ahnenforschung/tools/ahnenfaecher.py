@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Ahnenfächer (360°) aus daten/personen.py als SVG.
+"""Ahnenfächer (360°) aus daten/personen.json als SVG.
 Aufruf: ahnenfaecher.py <ausgabeordner>                    (Poster: SVG + HTML mit Titel und Legende, PNG über Chrome/Edge, falls vorhanden)
-        ahnenfaecher.py <datei.svg> --web <hrefs.json>     (klickbares SVG für die Website – ruft export_web.py auf)"""
+        ahnenfaecher.py <datei.svg> --web <hrefs.json>     (klickbares SVG für die Website – ruft website_daten.py auf)"""
 import html, json, math, os, re, subprocess, sys
 if sys.argv[1:2] in (["-h"], ["--help"]):   # Hilfe statt Absturz
     sys.exit(__doc__.strip())
@@ -22,8 +22,9 @@ CHROME = next((c for c in ("/Applications/Google Chrome.app/Contents/MacOS/Googl
                            "google-chrome", "chromium", "chromium-browser")
                if os.path.exists(c) or __import__("shutil").which(c)), None)
 
-ns = {}
-exec(open(os.path.join(ROOT, "daten", "personen.py"), encoding="utf-8-sig").read(), ns)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stamm  # noqa: E402 – daten/personen.json
+ns = stamm.lade_oder_ende(os.path.join(ROOT, "daten"))
 P, LINES = ns["P"], ns.get("LINIEN", {})
 WEBCFG = json.load(open(os.path.join(ROOT, "daten", "web.json"), encoding="utf-8-sig")) if os.path.exists(os.path.join(ROOT, "daten", "web.json")) else {}
 

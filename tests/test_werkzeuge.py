@@ -4,7 +4,7 @@ Aufruf aus dem Repository-Ordner:  python3 -m unittest discover -s tests -v
 (Windows: python -X utf8 -m unittest discover -s tests -v)
 Jeder Test arbeitet in einem frisch angelegten Beispielprojekt in einem temporären Ordner; nichts geht ins Netz.
 """
-import json, os, shutil, subprocess, sys, tempfile, unittest, warnings, zipfile
+import json, os, re, shutil, subprocess, sys, tempfile, unittest, warnings, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILL = os.path.join(REPO, "skills", "ahnenforschung")
@@ -12,6 +12,11 @@ TOOLS = os.path.join(SKILL, "tools")
 PY = [sys.executable, "-I", "-X", "utf8"]
 warnings.simplefilter("ignore", ResourceWarning)   # kurze open().read() in Tests
 MAGICK = shutil.which("magick") or (os.name != "nt" and shutil.which("convert"))
+try:
+    import PIL  # noqa: F401
+    PILLOW = True
+except ImportError:
+    PILLOW = False
 
 
 def run(*args, cwd=None, env=None, check=True):
@@ -19,6 +24,15 @@ def run(*args, cwd=None, env=None, check=True):
     if check and r.returncode != 0:
         raise AssertionError(f"{args} → {r.returncode}\n{r.stdout}\n{r.stderr}")
     return r
+
+
+def personen(p):
+    return json.load(open(os.path.join(p, "daten", "personen.json"), encoding="utf-8"))
+
+
+def personen_schreiben(p, roh):
+    with open(os.path.join(p, "daten", "personen.json"), "w", encoding="utf-8") as f:
+        json.dump(roh, f, ensure_ascii=False, indent=1)
 
 
 class Projekt(unittest.TestCase):
@@ -30,8 +44,8 @@ class Projekt(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def tool(self, name, *args, check=True):
-        return run(os.path.join(self.p, "tools", name), *args, cwd=self.p, check=check)
+    def tool(self, name, *args, check=True, env=None):
+        return run(os.path.join(self.p, "tools", name), *args, cwd=self.p, check=check, env=env)
 
 
 class TestNeuesProjekt(Projekt):
@@ -41,17 +55,21 @@ class TestNeuesProjekt(Projekt):
         deny = json.load(open(os.path.join(self.p, ".claude", "settings.json"), encoding="utf-8"))["permissions"]["deny"]
         self.assertIn("WebFetch(domain:archion.de)", deny)
         self.assertIn("Bash(curl:*)", deny)
+        self.assertIn("Bash(Invoke-WebRequest:*)", deny)
+        self.assertIn("WebFetch(domain:www.ancestry.co.uk)", deny)
         self.assertFalse(os.path.exists(os.path.join(self.p, "tools", "neues_projekt.py")))
 
     def test_aktualisierung_behaelt_eigene_aenderung(self):
-        f = os.path.join(self.p, "web", "src", "styles", "global.css")
+        f = os.path.join(self.p, "web", "stil.css")
         with open(f, "a", encoding="utf-8") as fh:
             fh.write("\n/* eigene Änderung */\n")
         r = run(os.path.join(TOOLS, "neues_projekt.py"), self.p)
         self.assertIn("Projekt bereit", r.stdout)
         self.assertIn("eigene Änderung", open(f, encoding="utf-8").read())
         # Daten bleiben unverändert
-        self.assertIn("Friedrich Rieger", open(os.path.join(self.p, "daten", "personen.py"), encoding="utf-8").read())
+        self.assertEqual(personen(self.p)["personen"]["8"]["n"], "Friedrich Rieger")
+        launch = json.load(open(os.path.join(self.p, ".claude", "launch.json"), encoding="utf-8"))
+        self.assertEqual(launch["configurations"][0]["runtimeExecutable"], sys.executable)
 
 
 class TestKontrolle(Projekt):
@@ -60,9 +78,9 @@ class TestKontrolle(Projekt):
         self.assertIn("Alles in Ordnung", r.stdout)
 
     def test_fehler_wird_gemeldet(self):
-        f = os.path.join(self.p, "daten", "personen.py")
-        t = open(f, encoding="utf-8").read().replace('"beispiel_taufe_friedrich_rieger_1890", ', '"gibt_es_nicht", ', 1)
-        open(f, "w", encoding="utf-8").write(t)
+        roh = personen(self.p)
+        roh["personen"]["8"]["r"][0] = "gibt_es_nicht"
+        personen_schreiben(self.p, roh)
         r = self.tool("kontrolle.py", check=False)
         self.assertEqual(r.returncode, 1)
         self.assertIn("gibt_es_nicht", r.stdout)
@@ -75,11 +93,20 @@ class TestKontrolle(Projekt):
         self.assertIn("SENSIBEL", r.stdout)
 
     def test_heirat_ohne_komma(self):
-        f = os.path.join(self.p, "daten", "personen.py")
+        f = os.path.join(self.p, "daten", "personen.json")
         t = open(f, encoding="utf-8").read().replace('"⚭ 1893 Plochingen, Rosine Mack"', '"⚭ 1893 Plochingen Rosine Mack"')
         open(f, "w", encoding="utf-8").write(t)
         r = self.tool("kontrolle.py")
         self.assertIn("ohne Komma", r.stdout)
+
+    def test_kaputtes_json_wird_verstaendlich_gemeldet(self):
+        f = os.path.join(self.p, "daten", "personen.json")
+        t = open(f, encoding="utf-8").read().replace('"n": "Karl Rieger",', '"n": "Karl Rieger"', 1)
+        open(f, "w", encoding="utf-8").write(t)
+        r = self.tool("kontrolle.py", check=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("Zeile", r.stderr)
+        self.assertIn("Komma", r.stderr)
 
 
 class TestEintragen(Projekt):
@@ -92,9 +119,9 @@ class TestEintragen(Projekt):
         self.assertIn("hinzugefügt", r.stdout)
         r = self.tool("eintragen.py", "beleg", "8", "esslingen_tod_friedrich_rieger_1944")
         self.assertIn("hinzugefügt", r.stdout)
-        ns = {}
-        exec(open(os.path.join(self.p, "daten", "personen.py"), encoding="utf-8").read(), ns)
-        self.assertIn("esslingen_tod_friedrich_rieger_1944", ns["P"][8]["r"])
+        self.assertIn("esslingen_tod_friedrich_rieger_1944", personen(self.p)["personen"]["8"]["r"])
+        r = self.tool("eintragen.py", "beleg", "Gottlob", "esslingen_tod_friedrich_rieger_1944")
+        self.assertIn("Seitenverwandter", r.stdout)
         daten = open(os.path.join(self.p, "daten", "eintraege.json"), encoding="utf-8").read()
         self.assertIn("Tod von Friedrich Rieger", daten)
         self.assertNotIn("\r\n", daten)
@@ -107,6 +134,21 @@ class TestEintragen(Projekt):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("--zusammenfuehren", r.stderr)
         self.tool("eintragen.py", "buecher", "ev_esslingen_ehen_alt", e, "--zusammenfuehren")
+
+    def test_person_anlegen_und_aendern(self):
+        e = os.path.join(self.p, "arbeit", "p.json")
+        with open(e, "w", encoding="utf-8") as fh:
+            json.dump({"n": "Christian Wörner", "y": "um 1800", "st": "prob", "f": ["* um 1800 Esslingen"]}, fh)
+        r = self.tool("eintragen.py", "person", "66", e)
+        self.assertIn("hinzugefügt", r.stdout)
+        with open(e, "w", encoding="utf-8") as fh:
+            json.dump({"note": "aus dem Traueintrag der Tochter"}, fh)
+        r = self.tool("eintragen.py", "person", "66", e, check=False)
+        self.assertNotEqual(r.returncode, 0)   # Felder würden verloren gehen
+        self.tool("eintragen.py", "person", "66", e, "--zusammenfuehren")
+        p66 = personen(self.p)["personen"]["66"]
+        self.assertEqual((p66["n"], p66["note"]), ("Christian Wörner", "aus dem Traueintrag der Tochter"))
+        self.assertIn("Alles in Ordnung", self.tool("kontrolle.py").stdout)
 
     def test_unbekannter_beleg(self):
         r = self.tool("eintragen.py", "beleg", "8", "gibt_es_nicht", check=False)
@@ -206,6 +248,16 @@ class TestBremse(unittest.TestCase):
         self.assertIn("AGB", r.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "x.html")))
 
+    def test_portallisten_gleich(self):
+        """Sperrliste der Bremse und WebFetch-Sperren neuer Projekte müssen dieselben Portale nennen."""
+        sys.path.insert(0, TOOLS)
+        try:
+            import bremse, neues_projekt
+        finally:
+            sys.path.pop(0)
+        self.assertEqual(set(bremse.GESPERRT), set(neues_projekt.PORTALE))
+        self.assertTrue(bremse.gesperrt("www.ancestry.co.uk"))
+
     def test_stopp_und_freigabe(self):
         b = [sys.executable, "-X", "utf8", os.path.join(TOOLS, "bremse.py")]
         kw = dict(capture_output=True, text=True, encoding="utf-8", env=self.env)
@@ -217,32 +269,127 @@ class TestBremse(unittest.TestCase):
         self.assertIn("Keine Website gestoppt", subprocess.run(b + ["stand"], **kw).stdout)
 
 
-@unittest.skipUnless(MAGICK, "ImageMagick fehlt")
-class TestBilder(Projekt):
+def seite_erzeugen(pfad):
+    """Testseite 1000x600 mit grauem Text-Block (für beide Backends gleich)."""
+    if PILLOW:
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (1000, 600), "white")
+        ImageDraw.Draw(img).rectangle([150, 100, 550, 280], fill="#777777")
+        img.save(pfad, quality=90)
+    else:
+        subprocess.run([MAGICK, "-size", "1000x600", "xc:white", "-fill", "#777777",
+                        "-draw", "rectangle 150,100,550,280", pfad], check=True)
+
+
+class _Bilder:
+    """Bildwerkzeuge; BACKEND wird in den Unterklassen gesetzt (AHNENFORSCHUNG_BILD)."""
+    BACKEND = None
+
+    def env(self):
+        return dict(os.environ, AHNENFORSCHUNG_BILD=self.BACKEND)
+
+    def bt(self, name, *args, check=True):
+        return self.tool(name, *args, check=check, env=self.env())
+
     def test_ausschnitt_und_rahmen(self):
         seite = os.path.join(self.p, "arbeit", "seite.jpg")
-        subprocess.run([MAGICK, "-size", "1000x600", "xc:white", seite], check=True)
-        self.tool("ausschnitt.py", seite, "test_eintrag", "0.1,0.1,0.6,0.5")
+        seite_erzeugen(seite)
+        self.bt("ausschnitt.py", seite, "test_eintrag", "0.1,0.1,0.6,0.5")
         self.assertTrue(os.path.exists(os.path.join(self.p, "ausschnitte", "test_eintrag.jpg")))
         self.assertTrue(os.path.exists(os.path.join(self.p, "quellen", "test_eintrag.jpg")))
-        self.tool("rahmen.py", "test_eintrag", "0.1,0.1,0.9,0.9")
+        self.bt("rahmen.py", "test_eintrag", "0.1,0.1,0.9,0.9")
+        self.assertTrue(os.path.exists(os.path.join(self.p, "arbeit", "rahmen_test_eintrag.jpg")))
         m = json.load(open(os.path.join(self.p, "daten", "markierungen.json"), encoding="utf-8"))
         self.assertEqual(m["test_eintrag"]["rahmen"], [[0.1, 0.1, 0.9, 0.9]])
-        r = self.tool("ausschnitt.py", seite, "x", "10,10,500,300", check=False)
+        r = self.bt("ausschnitt.py", seite, "x", "10,10,500,300", check=False)
         self.assertNotEqual(r.returncode, 0)   # Pixel statt Anteile
+        self.bt("ausschnitt.py", seite, "kontrast", "0,0,1,1", "--kontrast")
+        if PILLOW:
+            from PIL import Image
+            q = Image.open(os.path.join(self.p, "quellen", "test_eintrag.jpg"))
+            self.assertEqual(q.size, (500, 240))
 
-    def test_web_export_und_ideen(self):
-        r = self.tool("export_web.py")
+    def test_gegenlesen_und_buchkarte(self):
+        seiten = []
+        for n in (12, 13):
+            s = os.path.join(self.p, "arbeit", f"bild_{n}.jpg")
+            seite_erzeugen(s)
+            seiten.append(s)
+        r = self.bt("gegenlesen.py", seiten[0], "0.1,0.1,0.9,0.9", os.path.join(self.p, "arbeit", "pruefen", "x"))
+        self.assertTrue(os.path.exists(os.path.join(self.p, "arbeit", "pruefen", "x_1.jpg")), r.stdout + r.stderr)
+        r = self.bt("buchkarte.py", *seiten)
+        self.assertIn("Bilder 12, 13", r.stdout)
+        r = self.bt("buchkarte.py", *seiten, "--nebeneinander", "--ausschnitt", "0,0,0.5,0.5")
+        self.assertIn("Bilder 12, 13", r.stdout)
+        r = self.bt("buchkarte.py", seiten[0], "--spalten", "3")
+        self.assertIn("Spalte 3/3", r.stdout)
+
+
+@unittest.skipUnless(PILLOW, "Pillow fehlt")
+class TestBilderPillow(_Bilder, Projekt):
+    BACKEND = "pillow"
+
+
+@unittest.skipUnless(MAGICK, "ImageMagick fehlt")
+class TestBilderImageMagick(_Bilder, Projekt):
+    BACKEND = "magick"
+
+
+class TestWeb(Projekt):
+    def test_website_und_ideen(self):
+        r = self.tool("website.py")
         self.assertIn("31 Personen", r.stdout)
         self.assertNotIn("toter Link", r.stdout)
-        site = json.load(open(os.path.join(self.p, "web", "src", "data", "site.json"), encoding="utf-8"))
+        site = json.load(open(os.path.join(self.p, "arbeit", "website_daten.json"), encoding="utf-8"))
         self.assertEqual(site["people"]["friedrich-rieger-1890"]["rel"], "Urgroßvater")
         self.assertEqual(site["people"]["lena-rieger-1985"]["confession"], "")   # Lebende ohne Konfession
         self.assertEqual(site["people"]["anton-hofmann-1899"]["confession"], "römisch-katholisch")
+        w = os.path.join(self.p, "website")
+        seiten = [os.path.join(d, f) for d, _, fs in os.walk(w) for f in fs if f.endswith(".html")]
+        self.assertEqual(len(seiten), 81)
+        # Doppelklick (file://): jeder Link relativ und vorhanden, keine Modul-Skripte
+        fehlend = []
+        for s in seiten:
+            t = open(s, encoding="utf-8").read()
+            self.assertNotIn('type="module"', t)
+            for u in re.findall(r'(?:\s|:)(?:href|src)=["\']([^"\']*)["\']', t):
+                if re.match(r"^(https?:|mailto:|data:|#|$)", u):
+                    continue
+                self.assertFalse(u.startswith("/"), f"absoluter Link {u} in {s}")
+                if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(s), re.split(r"[?#]", u)[0]))):
+                    fehlend.append((s, u))
+        self.assertEqual(fehlend, [])
+        person = open(os.path.join(w, "person", "friedrich-rieger-1890", "index.html"), encoding="utf-8").read()
+        self.assertIn("Schmied", person)
+        self.assertIn('href="../../quelle/beispiel_taufe_friedrich_rieger_1890/index.html"', person)
+        index = open(os.path.join(w, "suchindex.js"), encoding="utf-8").read()
+        self.assertIn("Kienzle", index)
+        self.assertTrue(os.path.exists(os.path.join(w, "leaflet", "leaflet.js")))
+        self.assertTrue(os.path.exists(os.path.join(w, "img", "beispiel_taufe_friedrich_rieger_1890.jpg")))
+        # zweiter Lauf ersetzt die eigene Ausgabe; fremder Ordner wird nicht überschrieben
+        self.tool("website.py")
+        os.remove(os.path.join(w, ".familienchronik"))
+        r = self.tool("website.py", check=False)
+        self.assertNotEqual(r.returncode, 0)
         r = self.tool("ideen.py")
         self.assertIn("Eine Familie im selben Haus", r.stdout)
         self.assertIn("Mischehe", r.stdout)
 
+
+class TestMarkdown(unittest.TestCase):
+    def test_elemente(self):
+        sys.path.insert(0, TOOLS)
+        try:
+            import website
+        finally:
+            sys.path.pop(0)
+        h = website.markdown("## Titel\nText mit **fett**, *kursiv* und [Link](/person/x/).\n\n- eins\n- zwei\n\n"
+                             "| a | b |\n|---|---|\n| 1 | 2 |\n\n<script>x</script>")
+        for teil in ("<h2>Titel</h2>", "<strong>fett</strong>", "<em>kursiv</em>", '<a href="/person/x/">Link</a>',
+                     "<ul><li>eins</li><li>zwei</li></ul>", "<th>a</th>", "<td>2</td>", "&lt;script&gt;"):
+            self.assertIn(teil, h)
+        self.assertEqual(website.frontmatter("---\ntitle: T\nlead: 'L'\n---\nRest")[0], {"title": "T", "lead": "L"})
+        self.assertEqual(website.relativ('<a href="/person/x/">', 2), '<a href="../../person/x/index.html">')
 
 if __name__ == "__main__":
     unittest.main()

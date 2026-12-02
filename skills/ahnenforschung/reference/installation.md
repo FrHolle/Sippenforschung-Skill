@@ -3,19 +3,25 @@
 Lesen beim Anlegen eines Projekts oder wenn ein Werkzeug fehlt oder bei der Installation scheitert.
 
 ## Werkzeuge
-Prüfen: `python3 --version` (≥ 3.9; Windows `python --version`), `node --version` (≥ 22.12, wegen Astro 7),
-`magick -version` (ImageMagick 7; ist nur Version 6 mit dem Befehl `convert` vorhanden, nehmen die Werkzeuge sie außerhalb
-von Windows selbst), `git --version`. Was fehlt, beim Installieren helfen. Systeminstallationen vom Nutzer bestätigen
+**Zuerst** `python3 -I SKILL_DIR/tools/umgebung.py` (Windows `python -I -X utf8 …`): zeigt OK/FEHLT für Python ≥ 3.9,
+Bilder (Pillow, ersatzweise ImageMagick) und git und was jeweils zu tun ist; letzte Zeile `ALLES_DA`
+oder `FEHLT: …`. Fehlt viel, dem Nutzer das **Einrichtungsprogramm** aus dem README vorschlagen (Windows:
+`installieren\windows.cmd` doppelklicken; Linux/macOS: `bash installieren/linux-macos.sh`) – das ist für Einsteiger
+leichter als einzelne Befehle.
+
+Bilder: Die Werkzeuge nehmen **Pillow** (Python-Paket), sonst ImageMagick (`magick`; Version 6 als `convert` nur außerhalb
+von Windows). Pillow muss für `python -I` sichtbar sein – also im Paketordner von Python selbst, nicht im Benutzerordner
+(`pip install --user`). Test: `python3 -I SKILL_DIR/tools/bild.py`. Was fehlt, beim Installieren helfen. Systeminstallationen vom Nutzer bestätigen
 lassen; interaktive Befehle gibst du ihm mit `!` davor, damit er sie selbst startet.
 
-- **Linux (Debian/Ubuntu/Mint):** `sudo apt install python3 imagemagick git` – Node aus den Paketquellen ist oft zu alt:
-  Node 22 LTS über nodejs.org (Binärarchiv) oder NodeSource bzw. `nvm`. Fedora: `sudo dnf install python3 ImageMagick git nodejs`
-  (Version prüfen). Arch: `sudo pacman -S python imagemagick git nodejs npm`.
+- **Linux (Debian/Ubuntu/Mint):** `sudo apt install python3 python3-pil git`. Fedora: `sudo dnf install python3 python3-pillow git`.
+  Arch: `sudo pacman -S python python-pillow git`. (`pip install Pillow` scheitert unter
+  Debian/Ubuntu an „externally-managed-environment“ – dort das Paket `python3-pil` nehmen.)
 - **Windows 10/11:** winget, **immer mit allen Schaltern**, sonst bricht es an der Frage zur Quelle msstore ab:
   `winget install --id <paket> --source winget --accept-source-agreements --accept-package-agreements`
-  (Pakete `Python.Python.3.12` mit `--scope user`, `OpenJS.NodeJS.LTS`, `ImageMagick.ImageMagick`, `Git.Git`).
+  (Pakete `Python.Python.3.12` mit `--scope user` und `Git.Git`), dann `python -m pip install Pillow`.
   Danach **Claude Code neu starten**, damit PATH die Programme kennt.
-- **macOS:** Homebrew `brew install python node imagemagick git`. (Nicht Schwerpunkt dieses Forks, sollte aber gehen.)
+- **macOS:** Homebrew `brew install python pillow git`. (Nicht Schwerpunkt dieses Forks, sollte aber gehen.)
 
 ## Windows im Einzelnen
 - **Python:** `python3` ist oft nur ein nicht funktionierender Platzhalter aus dem Microsoft Store („Python wurde nicht
@@ -26,9 +32,11 @@ lassen; interaktive Befehle gibst du ihm mit `!` davor, damit er sie selbst star
   Zertifikate haben. Test: `python -I -c "import urllib.request; urllib.request.urlopen('https://data.matricula-online.eu')"`.
   Bei `CERTIFICATE_VERIFY_FAILED` normales Python installieren (winget oben) und mit vollem Pfad aufrufen
   (`%LOCALAPPDATA%\Programs\Python\Python312\python.exe`), bis Claude Code neu gestartet ist.
-- **ImageMagick:** nach der Installation erst nach Neustart im PATH; die Werkzeuge suchen zusätzlich in
-  `C:\Program Files\ImageMagick*`. **Nie `convert`** (das ist ein Windows-Systemprogramm zum Umwandeln von Laufwerken),
-  immer `magick`.
+- **Pillow** statt ImageMagick: `python -m pip install Pillow` (mit dem Python, das die Werkzeuge benutzen). Ist Python
+  für alle Benutzer unter `C:\Program Files` installiert, landet Pillow ohne Adminrechte im Benutzerordner und ist für
+  `python -I` unsichtbar – dann Python per winget mit `--scope user` installieren oder ersatzweise ImageMagick
+  (`ImageMagick.ImageMagick`; nach Neustart im PATH, die Werkzeuge suchen auch in `C:\Program Files\ImageMagick*`).
+  **Nie `convert`** (das ist ein Windows-Systemprogramm zum Umwandeln von Laufwerken).
 - **Shell:** Claude Code nutzt unter Windows Git Bash oder PowerShell. Alle Werkzeuge sind Python-Skripte und laufen
   in beiden. Längere Einmal-Skripte nicht als Heredoc (`python - <<EOF`), sondern als Datei in `arbeit/` schreiben und starten.
 - **Pfade mit Leerzeichen und Umlauten** (z. B. `C:\Users\Jürgen\Dokumente\Ahnenforschung`) funktionieren; in Befehlen
@@ -50,7 +58,7 @@ vergrößern, dass der Eintrag den Bildschirm füllt.
 1. Fragen, wo das Projekt liegen soll (Vorschlag `~/Ahnenforschung`, Windows `C:\Users\<name>\Ahnenforschung`), und anlegen:
    `python3 -I SKILL_DIR/tools/neues_projekt.py <ordner>`.
    Will der Nutzer zuerst sehen, wie die Website aussieht, daneben ein Beispiel anlegen:
-   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dann `cd web && npm install && npm run vorschau`
+   `… neues_projekt.py ~/Ahnenforschung-Beispiel --beispiel`, dann dort `python3 -I tools/website.py --vorschau`
    (im Hintergrund) und den Link http://localhost:4321 schicken.
 2. Im Projekt `git init` und erste Speicherung (git = Versionsgeschichte, falls etwas schiefgeht). Empfehlen, Claude Code
    künftig **aus diesem Ordner** zu starten (`CLAUDE.md` sorgt dafür, dass es nahtlos weitergeht).

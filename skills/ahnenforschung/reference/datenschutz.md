@@ -13,14 +13,14 @@ Kein Rechtsrat – der Skill gibt Orientierung. Bei Zweifeln (z. B. Veröffentli
 ## Bevor die Website weitergegeben wird
 `python3 -I tools/kontrolle.py` meldet `SENSIBEL` bei Texten aus den letzten ~100 Jahren (Suizid, Krankheit, Scheidung,
 Schulden, uneheliches Kind, NSDAP, Todesursache …), die auf die Website kommen – in Notizen und Fakten, bei „Offene Fragen“
-(`FRAGEN`), bei Seitenverwandten, in Wissenswertes und Geschichte. Was der Nutzer freigibt, als Textstück in
+(`fragen`), bei Seitenverwandten, in Wissenswertes und Geschichte. Was der Nutzer freigibt, als Textstück in
 `web.json` → `sensibel_freigegeben`. Angaben aus Stammbäumen und von der Familie sind oft genau solche – für die Forschung ja,
 auf die Website nur mit Zustimmung. Mit dem Nutzer durchgehen:
 1. Liste der Lebenden auf der Website und was dort über sie steht.
 2. Familienfotos und Dokumente – einverstanden sind die Abgebildeten (oder ihre Familie)?
 3. Kontakt auf der Website – will der Nutzer seine E-Mail-Adresse dort haben?
 4. **Wer bekommt den Ordner?** Die Offline-Website hat keinen Zugangsschutz. Nur an Familie; nicht öffentlich ins Netz stellen.
-Erst dann `npm run offline` und weitergeben (`website.md`).
+Erst dann `python3 -I tools/website.py` und den Ordner `website/` weitergeben (`website.md`).
 
 ## Bilder aus Archiven
 - **Archion:** AGB § 5.1 c) verbietet, Inhalte über die angebotenen Funktionen hinaus zu vervielfältigen oder öffentlich
