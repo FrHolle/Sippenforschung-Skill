@@ -1,0 +1,36 @@
+# Legt beim Pushen eines Tags v<version> das Release mit den Paketen für die Einrichtungsprogramme an.
+# Baut die Pakete mit installieren/paket.py (bytegleich zu dem, was die Installer erwarten) und bricht ab, wenn
+# Tag, VERSION und eingetragene Prüfsummen nicht zusammenpassen – dann wird nichts veröffentlicht.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag passt zu VERSION
+        run: |
+          v="$(cat skills/ahnenforschung/VERSION)"
+          test "${GITHUB_REF_NAME}" = "v$v" || { echo "Tag ${GITHUB_REF_NAME} passt nicht zu VERSION $v"; exit 1; }
+      - name: Prüfsummen in den Einrichtungsprogrammen passen zum Stand
+        run: python3 -I installieren/paket.py --pruefen
+      - name: Pakete bauen
+        run: python3 -I installieren/paket.py --ziel dist
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="$(cat skills/ahnenforschung/VERSION)"
+          notiz="$(python3 -I -c "import re,sys;t=open('CHANGELOG.md',encoding='utf-8').read();m=re.search(r'^## '+re.escape(sys.argv[1])+r'\b.*?\n(.*?)(?=^## |\Z)',t,re.S|re.M);print(m.group(1).strip() if m else '')" "$v")"
+          gh release create "${GITHUB_REF_NAME}" dist/ahnenforschung-$v.tar dist/ahnenforschung-$v.zip dist/SHA256SUMS \
+            --title "Version $v" --notes "${notiz:-Version $v}"

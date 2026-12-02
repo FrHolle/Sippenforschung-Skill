@@ -68,8 +68,29 @@ jobs:
       - name: Umgebung vollständig
         run: python -I -X utf8 skills/ahnenforschung/tools/umgebung.py
 
+  pakete:
+    name: Paket und Prüfsummen
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prüfsummen in den Einrichtungsprogrammen passen zum Stand
+        run: python3 -I installieren/paket.py --pruefen
+      - name: Pakete bauen (zweimal – müssen bytegleich sein)
+        run: |
+          python3 -I installieren/paket.py --ziel dist
+          python3 -I installieren/paket.py --ziel dist2
+          cmp dist/SHA256SUMS dist2/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pakete
+          path: dist/
+
   einrichtung:
     name: Einrichtungsprogramm (${{ matrix.os }})
+    needs: pakete
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -81,22 +102,68 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --disable-pip-version-check Pillow
-      - name: Linux/macOS – Skill kopieren und prüfen (ohne Programminstallation)
+      - uses: actions/download-artifact@v4
+        with:
+          name: pakete
+          path: ${{ runner.temp }}/pakete
+      - name: Linux/macOS – aus dem Checkout, zweimal (Sicherung außerhalb des Skill-Ordners)
         if: runner.os != 'Windows'
         run: |
-          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/skills"
+          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/a/skills"
+          mkdir -p "$CLAUDE_SKILLS_DIR/ahnenforschung.alt-20260101-000000"   # Rest eines älteren Installers
           bash installieren/linux-macos.sh --ohne-programme
-          bash installieren/linux-macos.sh --ohne-programme   # zweiter Lauf: alte Fassung wird umbenannt
+          bash installieren/linux-macos.sh --ohne-programme
           test -f "$CLAUDE_SKILLS_DIR/ahnenforschung/SKILL.md"
-          ls "$CLAUDE_SKILLS_DIR" | grep -q 'ahnenforschung.alt-'
-      - name: Windows PowerShell 5.1 – Skill kopieren und prüfen (ohne Programminstallation)
+          test "$(ls "$CLAUDE_SKILLS_DIR")" = "ahnenforschung"               # nichts sonst im Skill-Ordner
+          ls "$RUNNER_TEMP/a/skill-sicherungen" | grep -q '^ahnenforschung-'
+      - name: Linux/macOS – wie curl | bash ohne Repository, mit Paket und Prüfsumme
+        if: runner.os != 'Windows'
+        run: |
+          v="$(cat skills/ahnenforschung/VERSION)"
+          export CLAUDE_SKILLS_DIR="$RUNNER_TEMP/b/skills"
+          AHNEN_PAKET="$RUNNER_TEMP/pakete/ahnenforschung-$v.tar" bash -s -- --ohne-programme < installieren/linux-macos.sh
+          test -f "$CLAUDE_SKILLS_DIR/ahnenforschung/SKILL.md"
+          cp "$RUNNER_TEMP/pakete/ahnenforschung-$v.tar" "$RUNNER_TEMP/boese.tar"
+          printf 'x' | dd of="$RUNNER_TEMP/boese.tar" bs=1 seek=5000 conv=notrunc
+          if AHNEN_PAKET="$RUNNER_TEMP/boese.tar" CLAUDE_SKILLS_DIR="$RUNNER_TEMP/c/skills" bash -s -- --ohne-programme < installieren/linux-macos.sh; then
+            echo "manipuliertes Paket wurde angenommen"; exit 1
+          fi
+          test ! -e "$RUNNER_TEMP/c/skills/ahnenforschung"
+      - name: Windows PowerShell 5.1 – aus dem Checkout, zweimal (Sicherung außerhalb des Skill-Ordners)
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          $ordner = Join-Path $env:RUNNER_TEMP "skills"
-          powershell -NoProfile -ExecutionPolicy Bypass -File installieren\windows.ps1 -OhneProgramme -SkillsOrdner $ordner
+          $ordner = Join-Path $env:RUNNER_TEMP "a\skills"
+          New-Item -ItemType Directory -Force (Join-Path $ordner "ahnenforschung.alt-20260101-000000") | Out-Null
+          foreach ($i in 1, 2) {
+            powershell -NoProfile -ExecutionPolicy Bypass -File installieren\windows.ps1 -OhneProgramme -SkillsOrdner $ordner
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          if (-not (Test-Path (Join-Path $ordner "ahnenforschung\SKILL.md"))) { exit 1 }
+          $rest = @(Get-ChildItem $ordner | Where-Object Name -ne "ahnenforschung")
+          if ($rest.Count -ne 0) { Write-Host "Im Skill-Ordner: $($rest.Name)"; exit 1 }
+          if (-not (Get-ChildItem (Join-Path $env:RUNNER_TEMP "a\skill-sicherungen") -Filter "ahnenforschung-*")) { exit 1 }
+      - name: Windows PowerShell 5.1 – ohne Repository, mit Paket und Prüfsumme
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $v = (Get-Content skills\ahnenforschung\VERSION).Trim()
+          $allein = Join-Path $env:RUNNER_TEMP "allein"
+          New-Item -ItemType Directory -Force $allein | Out-Null
+          Copy-Item installieren\windows.ps1 $allein
+          $env:AHNEN_PAKET = Join-Path $env:RUNNER_TEMP "pakete\ahnenforschung-$v.zip"
+          $ordner = Join-Path $env:RUNNER_TEMP "b\skills"
+          powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $allein "windows.ps1") -OhneProgramme -SkillsOrdner $ordner
           if ($LASTEXITCODE -ne 0) { exit 1 }
           if (-not (Test-Path (Join-Path $ordner "ahnenforschung\SKILL.md"))) { exit 1 }
+          $boese = Join-Path $env:RUNNER_TEMP "boese.zip"
+          $b = [IO.File]::ReadAllBytes($env:AHNEN_PAKET); $b[5000] = $b[5000] -bxor 1; [IO.File]::WriteAllBytes($boese, $b)
+          $env:AHNEN_PAKET = $boese
+          $ordner2 = Join-Path $env:RUNNER_TEMP "c\skills"
+          powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $allein "windows.ps1") -OhneProgramme -SkillsOrdner $ordner2
+          if ($LASTEXITCODE -eq 0) { Write-Host "manipuliertes Paket wurde angenommen"; exit 1 }
+          if (Test-Path (Join-Path $ordner2 "ahnenforschung")) { exit 1 }
+          exit 0
       - name: Windows PowerShell 7 – nur prüfen
         if: runner.os == 'Windows'
         shell: pwsh
