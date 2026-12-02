@@ -391,5 +391,61 @@ class TestMarkdown(unittest.TestCase):
         self.assertEqual(website.frontmatter("---\ntitle: T\nlead: 'L'\n---\nRest")[0], {"title": "T", "lead": "L"})
         self.assertEqual(website.relativ('<a href="/person/x/">', 2), '<a href="../../person/x/index.html">')
 
+    def test_keine_gefaehrlichen_links(self):
+        sys.path.insert(0, TOOLS)
+        try:
+            import website
+        finally:
+            sys.path.pop(0)
+        for boese in ("javascript:alert(1)", " JaVa\tScript:x", "jav&#x61;script:x", "data:text/html,x", "vbscript:x",
+                      "file:///etc/passwd", "//fremd.example/x", ""):
+            self.assertEqual(website.sichere_url(boese), "", boese)
+        for gut in ("https://www.archion.de/x", "http://a.de", "mailto:a@b.de", "/person/x/", "#oben", "bild.jpg"):
+            self.assertEqual(website.sichere_url(gut), gut)
+        h = website.markdown("[Klick](javascript:x) und ![Bild](data:image/png,x) und [gut](/person/x/)")
+        self.assertNotIn("javascript:", h)
+        self.assertNotIn("data:", h)
+        self.assertIn('<a href="/person/x/">gut</a>', h)
+
+
+class TestWebsiteSicherheit(Projekt):
+    def test_link_aus_eintrag_und_vorschau_nur_localhost(self):
+        e = os.path.join(self.p, "daten", "eintraege.json")
+        daten = json.load(open(e, encoding="utf-8"))
+        daten[0]["link"] = "javascript:alert(1)"
+        json.dump(daten, open(e, "w", encoding="utf-8"), ensure_ascii=False)
+        self.tool("website.py")
+        for d, _, fs in os.walk(os.path.join(self.p, "website")):
+            for f in fs:
+                if f.endswith(".html"):
+                    self.assertNotIn("javascript:", open(os.path.join(d, f), encoding="utf-8").read(), f)
+        import socket, time, urllib.request, urllib.error
+        s = socket.socket()
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+        s.close()
+        proc = subprocess.Popen(PY + [os.path.join(self.p, "tools", "website.py"), "--vorschau", "--port", str(port)],
+                                cwd=self.p, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            def hole(host):
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/index.html", headers={"Host": host})
+                try:
+                    return urllib.request.urlopen(req, timeout=5).status
+                except urllib.error.HTTPError as ex:
+                    return ex.code
+            for _ in range(60):
+                try:
+                    if hole(f"localhost:{port}") == 200:
+                        break
+                except OSError:
+                    time.sleep(0.25)
+            self.assertEqual(hole(f"localhost:{port}"), 200)
+            self.assertEqual(hole(f"127.0.0.1:{port}"), 200)
+            self.assertEqual(hole(f"angreifer.example:{port}"), 403)   # DNS-Rebinding
+            self.assertEqual(hole("localhost.angreifer.example"), 403)
+        finally:
+            proc.terminate()
+            proc.wait(10)
+
 if __name__ == "__main__":
     unittest.main()
