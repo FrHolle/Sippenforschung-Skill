@@ -66,8 +66,18 @@ Bildschirmfotos der Einträge, Claude liest, schneidet aus und trägt ein.
 
 ## Installation
 
-### Variante A – manuell (empfohlen, solange der Fork nicht veröffentlicht ist)
-Ordner `skills/ahnenforschung` aus diesem Repository nach
+### Variante A – als Plugin (empfohlen)
+In Claude Code:
+```
+/plugin marketplace add FrHolle/Sippenforschung-Skill
+/plugin install ahnenforschung@ahnenforschung-skill
+```
+Danach Claude Code neu starten. Aktualisieren: `claude plugin marketplace update ahnenforschung-skill` und
+`claude plugin update ahnenforschung@ahnenforschung-skill` (oder in `/plugin` automatische Aktualisierung einschalten).
+
+### Variante B – manuell
+Repository herunterladen (`git clone https://github.com/FrHolle/Sippenforschung-Skill.git` oder auf GitHub
+„Code → Download ZIP“) und den Ordner `skills/ahnenforschung` nach
 - Linux: `~/.claude/skills/ahnenforschung/`
 - Windows: `C:\Users\<Name>\.claude\skills\ahnenforschung\`
 
@@ -81,15 +91,6 @@ Windows (PowerShell):
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills" | Out-Null; Copy-Item -Recurse skills\ahnenforschung "$env:USERPROFILE\.claude\skills\"
 ```
-
-### Variante B – als Plugin aus einem eigenen Repository
-Liegt der Fork in einem (privaten oder öffentlichen) Git-Repository `<besitzer>/ahnenforschung-skill`, in Claude Code:
-```
-/plugin marketplace add <besitzer>/ahnenforschung-skill
-/plugin install ahnenforschung@ahnenforschung-skill
-```
-Danach Claude Code neu starten. Aktualisieren: `claude plugin marketplace update ahnenforschung-skill` und
-`claude plugin update ahnenforschung@ahnenforschung-skill`.
 
 ## Schnellstart
 1. Claude Code starten und schreiben:
